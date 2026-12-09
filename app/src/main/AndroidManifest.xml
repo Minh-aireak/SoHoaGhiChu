@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Chỉ dùng khi người dùng gọi tính năng AI Gemini; toàn bộ OCR, SQLite, ôn tập chạy offline -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Chụp ảnh qua ứng dụng Camera của hệ thống nên không cần xin quyền CAMERA -->
     <uses-feature
         android:name="android.hardware.camera"
@@ -27,6 +30,15 @@
         </activity>
         <activity
             android:name=".NoteEditActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".FlashcardReviewActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+        <activity
+            android:name=".SettingsActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity"
             android:windowSoftInputMode="adjustResize" />

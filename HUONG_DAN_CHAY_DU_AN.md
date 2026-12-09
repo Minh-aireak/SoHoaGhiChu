@@ -1,22 +1,24 @@
 # Hướng dẫn chạy, kiểm thử và giải thích dự án "Số hóa ghi chú"
 
-App Android viết bằng **Kotlin + Java**: chụp hoặc chọn ảnh ghi chú, **nhận dạng chữ trong ảnh (OCR)** thành văn bản, cho sửa, **lưu**, **tìm kiếm** và **xuất tệp** TXT/PDF. Toàn bộ chạy trên điện thoại, **không cần Internet, không cần server**.
+App Android viết bằng **Kotlin + Java**: chụp hoặc chọn ảnh ghi chú, **nhận dạng chữ trong ảnh (OCR)** thành văn bản hoàn toàn ngoại tuyến, hỗ trợ **AI khôi phục dấu tiếng Việt – tóm tắt – sinh Flashcard** (kèm chế độ Offline Fallback), **đọc to (TTS)**, **phân loại danh mục**, **ghim ghi chú**, **tìm kiếm không dấu**, **ôn tập Flashcard theo thuật toán SM-2** và **xuất tệp** TXT/PDF.
 
 ```
- [Chụp ảnh]   [Chọn ảnh]          ← MainActivity (Kotlin)
+ [Chụp ảnh]   [Chọn ảnh]          ← MainActivity (Kotlin): Danh mục, Ghim, Tìm kiếm
        \         /
-  ImageUtils (Java): xoay đúng chiều, thu nhỏ, lưu JPEG vào bộ nhớ app
+  ImageUtils (Java): xoay đúng chiều EXIF, thu nhỏ, lưu JPEG vào bộ nhớ app
              |
-  NoteEditActivity (Java) ──► OcrHelper (Java, ML Kit) ──► văn bản
-             |   người dùng sửa tiêu đề / nội dung
-          [Lưu] ──► NoteDbHelper (Kotlin, SQLite)
+  NoteEditActivity (Java) ──► OcrHelper (Java, ML Kit Offline) ──► văn bản
+             ├── GeminiHelper (Java) + Offline Fallback ──► Sửa dấu, Tóm tắt, Flashcard
+             ├── TextToSpeech (Android) ──► Đọc to văn bản offline
+          [Lưu] ──► NoteDbHelper (Kotlin, SQLite v2: categories, notes, flashcards)
              |
-  MainActivity (Kotlin): danh sách + tìm kiếm không dấu (TextNormalizer, Kotlin)
-             |
-  ExportUtils (Java): xuất TXT / PDF / chia sẻ
+  ├── MainActivity (Kotlin): danh sách + lọc danh mục + tìm kiếm không dấu (TextNormalizer)
+  ├── FlashcardReviewActivity (Kotlin): ôn tập thẻ theo Sm2Scheduler (SM-2)
+  ├── SettingsActivity (Java): cấu hình Gemini API Key (AiPrefs) & thống kê CSDL
+  └── ExportUtils (Java): xuất TXT / PDF khổ A4 / chia sẻ
 ```
 
-> **Lưu ý:** code đã được viết và kiểm tra tĩnh (tham chiếu tài nguyên, cú pháp XML) nhưng **chưa build và chưa chạy thử lần nào**. Nếu build lỗi, copy nguyên văn lỗi trong tab **Build** của Android Studio để sửa.
+> **Trạng thái kiểm chứng:** Dự án đã được biên dịch APK (`:app:assembleDebug`) và chạy vượt qua **10/10 Unit Test** (`:app:testDebugUnitTest`). Nếu mở trên máy khác gặp lỗi cấu hình SDK, tham khảo mục 8.
 
 ---
 
@@ -27,7 +29,7 @@ App Android viết bằng **Kotlin + Java**: chụp hoặc chọn ảnh ghi chú
 | Android Studio | Bản mới (hỗ trợ AGP 9.3.3, giống các bài TX1 trước) |
 | Android SDK | Platform 37 (Android Studio sẽ nhắc cài nếu thiếu) |
 | Kotlin | Không cần cài riêng: AGP 9 tự biên dịch Kotlin (giống bài TX1 viết bằng Kotlin) |
-| Internet | Chỉ cần lần đầu, để Gradle tải thư viện |
+| Internet | Chỉ cần lần đầu để Gradle tải thư viện, và khi dùng tùy chọn **Gemini AI Online** (không bắt buộc — app vẫn chạy đầy đủ ở chế độ Offline) |
 | Thiết bị chạy | Điện thoại Android **7.0 (API 24)** trở lên, hoặc máy ảo (emulator) |
 
 Thư viện Gradle tự tải:
@@ -71,9 +73,12 @@ Thư viện Gradle tự tải:
 
 ### Bước 2.4. Chạy unit test
 
-Dự án có sẵn test cho phần tìm kiếm không dấu: `app/src/test/java/com/example/sohoaghichu/TextNormalizerTest.java` (4 test). Test viết bằng Java và kiểm tra lớp Kotlin `TextNormalizer`.
+Dự án có sẵn **10 unit test** viết bằng Java (JUnit 4) kiểm tra cả lớp Kotlin và Java:
+- `app/src/test/java/com/example/sohoaghichu/TextNormalizerTest.java` (**4 test**): kiểm tra bỏ dấu Unicode NFD, chuyển chữ `đ/Đ`, tìm kiếm không dấu và xử lý `null`.
+- `app/src/test/java/com/example/sohoaghichu/Sm2SchedulerTest.java` (**4 test**): kiểm tra chu kỳ 1 ngày / 6 ngày, nhân `easeFactor`, reset khi Quên và chặn cận dưới `EF >= 1.3`.
+- `app/src/test/java/com/example/sohoaghichu/GeminiOfflineFallbackTest.java` (**2 test**): kiểm tra tách tóm tắt và sinh Flashcard ngoại tuyến khi không có API Key.
 
-- **Cách 1:** mở file test, bấm nút ▶ xanh cạnh dòng `public class TextNormalizerTest`, rồi chọn **Run**. Cả 4 test phải có dấu ✓ xanh.
+- **Cách 1:** mở từng file `*Test.java`, bấm nút ▶ xanh cạnh tên class rồi chọn **Run**. Tất cả **10/10 test** phải có dấu ✓ xanh.
 - **Cách 2:** mở tab **Terminal** trong Android Studio, chạy:
   ```
   .\gradlew.bat :app:testDebugUnitTest
@@ -111,11 +116,18 @@ Chuẩn bị: **một tờ giấy in chữ rõ ràng** (trang sách, tờ đề 
 | 21 | Xoay ngang màn hình lúc đang nhận dạng | Không crash, nhận dạng tự chạy lại và vẫn ra kết quả |
 | 22 | Tắt Wi-Fi và 4G rồi chụp ảnh mới | OCR vẫn chạy bình thường (chạy offline) |
 | 23 | Bật chế độ tối của điện thoại | Giao diện đổi sang màu tối |
-| 24 | Đóng hẳn app rồi mở lại | Ghi chú vẫn còn (đã lưu trong SQLite) |
+| 24 | Đóng hẳn app rồi mở lại | Ghi chú, danh mục và Flashcard vẫn còn (đã lưu trong SQLite) |
+| 25 | Bấm chip danh mục hoặc **+ Danh mục** trên `MainActivity` | Lọc đúng ghi chú thuộc danh mục; thêm mới danh mục lưu xuống SQLite |
+| 26 | Nhấn giữ một ghi chú → **Ghim ghi chú** | Ghi chú hiện icon ghim và tự động nhảy lên đầu danh sách |
+| 27 | Vào **Menu ⋮ → Cài đặt AI**, nhập Gemini API Key và lưu | Trạng thái chuyển sang *Đã cấu hình Gemini AI*; thống kê DB hiển thị đúng số liệu |
+| 28 | Trong ghi chú, bấm **AI Sửa dấu** (khi có mạng + Key) | Văn bản được khôi phục dấu tiếng Việt và sửa lỗi chính tả OCR |
+| 29 | Bấm **Tóm tắt & Tạo thẻ** (cả lúc có mạng và lúc tắt mạng/chưa có Key) | Có mạng: Gemini tạo tóm tắt + 3–5 Flashcard; Offline: fallback tách câu đầu + cặp `:` / `-` |
+| 30 | Bấm **Đọc to** trong màn hình ghi chú | Thiết bị đọc nội dung văn bản (TTS) và cho phép bấm **Dừng đọc** |
+| 31 | Ở màn chính, bấm icon mũ học (**Ôn tập Flashcard**) | Hiển thị mặt trước thẻ; chạm để lật đáp án; bấm *Quên/Khó/Nhớ/Dễ* cập nhật lịch SM-2 |
 
 ### Xem dữ liệu đã lưu (để chứng minh khi được hỏi)
 
-- **Cơ sở dữ liệu:** khi app đang chạy, mở **View → Tool Windows → App Inspection**, chọn tab **Database Inspector**, mở `so_hoa_ghi_chu.db` rồi bảng `notes`. Cần thiết bị API 26 trở lên.
+- **Cơ sở dữ liệu:** khi app đang chạy, mở **View → Tool Windows → App Inspection**, chọn tab **Database Inspector**, mở `so_hoa_ghi_chu.db` sẽ thấy đầy đủ 3 bảng `categories`, `notes`, `flashcards`. Cần thiết bị API 26 trở lên.
 - **File ảnh:** mở **View → Tool Windows → Device Explorer** và vào `/data/data/com.example.sohoaghichu/files/images/`.
 
 ---
@@ -154,14 +166,19 @@ Tất cả nằm trong `app/src/main/java/com/example/sohoaghichu/`:
 
 | File | Ngôn ngữ | Nhiệm vụ |
 |---|---|---|
-| `MainActivity.kt` | Kotlin | Danh sách, tìm kiếm, nút chụp/chọn ảnh, xóa, xuất tất cả |
-| `adapter/NoteAdapter.kt` | Kotlin | Đổ dữ liệu ghi chú vào RecyclerView |
-| `data/Note.kt` | Kotlin | `data class` mô hình: id, tiêu đề, nội dung, đường dẫn ảnh, ngày tạo, ngày cập nhật |
-| `data/NoteDbHelper.kt` | Kotlin | SQLite: tạo bảng, thêm/sửa/xóa/truy vấn |
-| `util/TextNormalizer.kt` | Kotlin | Bỏ dấu tiếng Việt để tìm kiếm |
+| `MainActivity.kt` | Kotlin | Danh sách, lọc danh mục, ghim ghi chú, tìm kiếm không dấu, nút chụp/chọn ảnh, mở ôn tập/cài đặt, xuất tất cả |
+| `FlashcardReviewActivity.kt` | Kotlin | Màn hình lật thẻ ôn tập Flashcard theo thuật toán SM-2 |
+| `adapter/NoteAdapter.kt` | Kotlin | Đổ dữ liệu ghi chú (kèm icon ghim, tên danh mục, thumbnail) vào RecyclerView |
+| `data/Note.kt`, `Category.kt`, `Flashcard.kt` | Kotlin | Các `data class` mô hình thực thể tương ứng 3 bảng CSDL |
+| `data/NoteDbHelper.kt` | Kotlin | SQLite v2: quản lý 3 bảng quan hệ (`categories`, `notes`, `flashcards`), khóa ngoại, migration |
+| `ai/AiPrefs.kt` | Kotlin | Lưu cấu hình Gemini API Key và tên model trong `SharedPreferences` |
+| `ai/Sm2Scheduler.kt` | Kotlin | Cài đặt thuật toán lặp lại ngắt quãng SuperMemo 2 (SM-2) |
+| `util/TextNormalizer.kt` | Kotlin | Bỏ dấu tiếng Việt (Unicode NFD) để tìm kiếm |
 | `util/DateTimeUtils.kt` | Kotlin | Định dạng ngày giờ |
-| `NoteEditActivity.java` | Java | Gọi OCR, sửa, lưu, sao chép, xuất, chia sẻ, xóa một ghi chú |
+| `NoteEditActivity.java` | Java | Gọi OCR, AI sửa dấu, tóm tắt & sinh thẻ, đọc to (TTS), danh mục, lưu, sao chép, xuất, chia sẻ, xóa |
+| `SettingsActivity.java` | Java | Cấu hình Gemini API Key / model và hiển thị thống kê dữ liệu SQLite |
 | `ocr/OcrHelper.java` | Java | Bọc ML Kit Text Recognition |
+| `ai/GeminiHelper.java` | Java | Gọi Gemini REST API (`HttpURLConnection`) và xử lý Offline Fallback |
 | `util/ImageUtils.java` | Java | Tạo file tạm cho camera, chuẩn hóa ảnh, giải mã ảnh |
 | `util/ExportUtils.java` | Java | Tạo nội dung TXT, vẽ PDF, chia sẻ, chạy xuất tệp ở luồng nền |
 | `res/xml/file_paths.xml` | XML | Khai báo thư mục FileProvider được phép chia sẻ |
@@ -197,25 +214,17 @@ Chạy ở luồng nền (`ExecutorService`) để không đơ giao diện:
 - Bên trong ML Kit gồm 2 bước: **phát hiện vùng có chữ** rồi **nhận dạng ký tự** trong từng vùng.
 - `TextRecognizer` được `close()` trong `onDestroy` để giải phóng mô hình.
 
-### 5.6. Lưu trữ (`NoteDbHelper`)
+### 5.6. Lưu trữ (`NoteDbHelper` – SQLite v2 gồm 3 bảng quan hệ)
 
-- **SQLite** qua `SQLiteOpenHelper`, file `so_hoa_ghi_chu.db`, bảng:
-
-  ```sql
-  CREATE TABLE notes (
-      id          INTEGER PRIMARY KEY AUTOINCREMENT,
-      title       TEXT NOT NULL,
-      content     TEXT NOT NULL DEFAULT '',
-      image_path  TEXT,
-      created_at  INTEGER NOT NULL,   -- mili giây
-      updated_at  INTEGER NOT NULL
-  )
-  ```
-- Danh sách sắp xếp theo `updated_at DESC`: ghi chú vừa sửa nằm trên cùng.
+- **SQLite** qua `SQLiteOpenHelper`, file `so_hoa_ghi_chu.db` (`DATABASE_VERSION = 2`), bật `setForeignKeyConstraintsEnabled(true)` trong `onConfigure()` và nâng cấp từ v1 sang v2 bằng `ALTER TABLE` + `CREATE TABLE IF NOT EXISTS` trong `onUpgrade()` (không làm mất dữ liệu cũ):
+  - `categories (id, name, created_at)`: lưu danh mục/môn học (mặc định tạo sẵn *Chung*, *Học tập*, *Công việc*).
+  - `notes (id, title, content, image_path, category_id, is_pinned, summary, created_at, updated_at)`: `category_id` tham chiếu `categories(id) ON DELETE SET NULL`.
+  - `flashcards (id, note_id, question, answer, repetitions, interval_days, ease_factor, next_review_at, created_at)`: `note_id` tham chiếu `notes(id) ON DELETE CASCADE`.
+- Danh sách sắp xếp theo `is_pinned DESC, updated_at DESC`: ghi chú ghim luôn nằm trên cùng, tiếp theo là ghi chú vừa cập nhật.
 - **Ảnh lưu thành file**, DB chỉ lưu **đường dẫn**: giữ DB nhẹ, truy vấn nhanh, và Glide đọc file trực tiếp được.
 - `NoteDbHelper` dùng **Singleton** với `ApplicationContext`: cả app dùng chung một kết nối, không rò rỉ Activity. Trong Kotlin, Singleton viết bằng `companion object` + `@Volatile` + `synchronized` (khóa kiểm tra hai lần, an toàn khi nhiều luồng cùng gọi).
 - Mỗi `Cursor` được đóng tự động bằng `use { }` của Kotlin, nên không bị rò rỉ cursor.
-- Xóa ghi chú thì xóa luôn file ảnh. Bỏ ghi chú mới (bấm "Không lưu") cũng xóa ảnh, nên không để lại file rác.
+- Xóa ghi chú sẽ tự động xóa các `flashcards` liên quan (qua `ON DELETE CASCADE`) và xóa file ảnh gốc. Bỏ ghi chú mới (bấm "Không lưu") cũng xóa ảnh, nên không để lại file rác.
 
 ### 5.7. Tìm kiếm không dấu
 
@@ -315,7 +324,13 @@ Kotlin tự sinh getter/setter, `equals()`, `hashCode()`, `toString()`, `copy()`
 - `use { }` tự đóng Cursor; `apply { }` khi tạo `ContentValues`; chuỗi mẫu `"$COL_ID = ?"`; `when` thay cho chuỗi if-else; `lateinit` cho các View.
 
 **Hỏi: App có cần Internet không?**
-Không. OCR, lưu trữ, tìm kiếm và xuất tệp đều chạy trên máy. Chỉ cần Internet lúc build để Gradle tải thư viện.
+Không bắt buộc. Toàn bộ chụp/chọn ảnh, ML Kit OCR, SQLite 3 bảng, tìm kiếm không dấu, đọc to (TTS), ôn tập SM-2 và xuất TXT/PDF đều chạy trên máy. Chỉ khi người dùng chủ động nhập Gemini API Key để dùng **AI Sửa dấu** hoặc **AI Tóm tắt & Sinh thẻ** mới dùng Internet; nếu mất mạng, tính năng Tóm tắt & Tạo thẻ tự động chuyển sang **Offline Fallback**.
+
+**Hỏi: Vì sao lại cho người dùng tự nhập Gemini API Key trong Cài đặt thay vì gắn cứng vào code?**
+Gắn cứng API Key trong APK rất dễ bị dịch ngược lấy trộm key hoặc hết hạn mức chung. Cho phép nhập trong `SettingsActivity` (lưu cục bộ ở `SharedPreferences`) vừa bảo mật hơn vừa cho phép demo ngay trên nhiều key khác nhau hoặc test chế độ Offline Fallback.
+
+**Hỏi: Thuật toán SM-2 trong FlashcardReviewActivity hoạt động ra sao?**
+Khi người dùng đánh giá mức nhớ `q` (Quên = 1, Khó = 3, Nhớ = 4, Dễ = 5): nếu `q < 3` thì reset `repetitions = 0`, `intervalDays = 1`; nếu `q >= 3` thì lần 1 = 1 ngày, lần 2 = 6 ngày, từ lần 3 = `round(interval * easeFactor)`, đồng thời cập nhật `easeFactor` (chặn dưới `1.3`). Thuật toán được kiểm chứng bằng 4 unit test trong `Sm2SchedulerTest`.
 
 **Hỏi: Vì sao chọn ML Kit mà không dùng Tesseract hay Google Cloud Vision?**
 ML Kit chạy offline, nhanh, miễn phí, tích hợp chỉ bằng một dòng Gradle và không cần huấn luyện. Cloud Vision chính xác hơn nhưng cần Internet, API key và tính phí theo lượt. Tesseract hỗ trợ tiếng Việt có dấu tốt hơn nhưng phải kèm file dữ liệu ngôn ngữ và tích hợp phức tạp hơn.
@@ -333,13 +348,13 @@ Trong bộ nhớ riêng của app (`/data/data/com.example.sohoaghichu/`): file 
 Ảnh vài trăm KB đến vài MB; lưu trong DB làm DB phình to và chậm, còn `CursorWindow` của Android giới hạn khoảng 2 MB mỗi dòng. Lưu file và chỉ ghi đường dẫn là cách làm chuẩn.
 
 **Hỏi: Vì sao dùng SQLiteOpenHelper mà không dùng Room?**
-Dữ liệu chỉ có một bảng, SQLiteOpenHelper đơn giản, không cần annotation processor và sát với nội dung môn học. Room phù hợp hơn khi có nhiều bảng hoặc cần LiveData.
+Với 3 bảng quan hệ rõ ràng (`categories`, `notes`, `flashcards`), `SQLiteOpenHelper` giúp kiểm soát trực tiếp câu lệnh SQL, ràng buộc khóa ngoại (`PRAGMA foreign_keys = ON`) và migration `onUpgrade` sát với nội dung học phần, đồng thời không phát sinh thêm thư viện annotation processor. Room phù hợp hơn khi dự án có quy mô hàng chục bảng hoặc cần Reactive Flow/LiveData phức tạp.
 
 **Hỏi: Thao tác DB có chạy ở luồng chính không?**
 Có. Dữ liệu nhỏ (một bảng, vài trăm dòng), mỗi truy vấn chỉ mất vài mili giây. Những việc nặng như xử lý ảnh, xuất PDF/TXT, OCR đều chạy nền. Nếu dữ liệu lớn thì sẽ chuyển DB sang luồng nền (ExecutorService hoặc Room).
 
 **Hỏi: App xin những quyền gì?**
-Không xin quyền nào lúc chạy. Chụp ảnh nhờ app Camera hệ thống, chọn ảnh qua Photo Picker, xuất tệp qua Storage Access Framework.
+Chỉ khai báo quyền `INTERNET` (chỉ dùng khi người dùng gọi Gemini AI Online). Không xin quyền nhạy cảm lúc chạy (`CAMERA`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`): chụp ảnh nhờ app Camera hệ thống qua `FileProvider`, chọn ảnh qua `Photo Picker`, xuất tệp qua `Storage Access Framework`.
 
 **Hỏi: Tìm kiếm không dấu hoạt động thế nào?**
 Xem mục 5.7: tách dấu bằng chuẩn hóa Unicode NFD, xóa dấu bằng regex, thay "đ" bằng "d", rồi so sánh chữ thường. Có unit test `TextNormalizerTest` chứng minh.

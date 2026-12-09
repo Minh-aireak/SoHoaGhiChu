@@ -6,6 +6,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -21,6 +23,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.sohoaghichu.adapter.NoteAdapter
+import com.example.sohoaghichu.data.Category
 import com.example.sohoaghichu.data.Note
 import com.example.sohoaghichu.data.NoteDbHelper
 import com.example.sohoaghichu.util.DateTimeUtils
@@ -29,6 +32,8 @@ import com.example.sohoaghichu.util.ImageUtils
 import com.example.sohoaghichu.util.TextNormalizer
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
@@ -37,13 +42,14 @@ import java.io.IOException
 import java.util.concurrent.Executors
 
 /**
- * Màn hình chính (Kotlin): danh sách ghi chú, tìm kiếm, chụp/chọn ảnh mới và xuất tất cả ghi chú.
- * Gọi sang các lớp Java ImageUtils, ExportUtils và mở NoteEditActivity (Java).
+ * Màn hình chính (Kotlin): danh sách ghi chú, lọc theo danh mục, tìm kiếm không dấu,
+ * chụp/chọn ảnh mới, truy cập ôn tập Flashcard, cài đặt AI và xuất tất cả ghi chú.
  */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var toolbar: MaterialToolbar
     private lateinit var appBar: AppBarLayout
+    private lateinit var chipGroupCategories: ChipGroup
     private lateinit var progressImport: LinearProgressIndicator
     private lateinit var rvNotes: RecyclerView
     private lateinit var layoutEmpty: LinearLayout
@@ -54,6 +60,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var db: NoteDbHelper
     private lateinit var adapter: NoteAdapter
     private val allNotes = ArrayList<Note>()
+    private val categories = ArrayList<Category>()
+    private var selectedCategoryId: Long? = null
     private var currentQuery = ""
     /** File tạm mà app Camera sẽ ghi ảnh vào. */
     private var cameraFile: File? = null
@@ -79,6 +87,7 @@ class MainActivity : AppCompatActivity() {
 
         toolbar = findViewById(R.id.toolbar)
         appBar = findViewById(R.id.appBar)
+        chipGroupCategories = findViewById(R.id.chipGroupCategories)
         progressImport = findViewById(R.id.progressImport)
         rvNotes = findViewById(R.id.rvNotes)
         layoutEmpty = findViewById(R.id.layoutEmpty)
@@ -89,7 +98,7 @@ class MainActivity : AppCompatActivity() {
         savedInstanceState?.getString(STATE_CAMERA_FILE)?.let { cameraFile = File(it) }
 
         db = NoteDbHelper.getInstance(this)
-        adapter = NoteAdapter(onNoteClick = this::openNote, onNoteLongClick = this::confirmDelete)
+        adapter = NoteAdapter(onNoteClick = this::openNote, onNoteLongClick = this::showNoteActions)
         rvNotes.layoutManager = LinearLayoutManager(this)
         rvNotes.adapter = adapter
 
@@ -109,7 +118,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        loadNotes()
+        loadCategoriesAndNotes()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -126,6 +135,14 @@ class MainActivity : AppCompatActivity() {
         toolbar.inflateMenu(R.menu.menu_main)
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.action_review -> {
+                    startActivity(Intent(this, FlashcardReviewActivity::class.java))
+                    true
+                }
+                R.id.action_settings -> {
+                    startActivity(Intent(this, SettingsActivity::class.java))
+                    true
+                }
                 R.id.action_export_all -> {
                     startExportAll()
                     true
@@ -171,7 +188,78 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    // ---------------------------------------------------------------- Danh sách & tìm kiếm
+    // ---------------------------------------------------------------- Danh mục & tìm kiếm
+
+    private fun loadCategoriesAndNotes() {
+        categories.clear()
+        categories.addAll(db.getAllCategories())
+        if (selectedCategoryId != null && categories.none { it.id == selectedCategoryId }) {
+            selectedCategoryId = null
+        }
+        renderCategoryChips()
+        loadNotes()
+    }
+
+    private fun renderCategoryChips() {
+        chipGroupCategories.removeAllViews()
+
+        val allChip = createFilterChip(getString(R.string.chip_all_categories), selectedCategoryId == null) {
+            selectedCategoryId = null
+            applyFilter()
+        }
+        chipGroupCategories.addView(allChip)
+
+        for (cat in categories) {
+            val chip = createFilterChip(cat.name, selectedCategoryId == cat.id) {
+                selectedCategoryId = cat.id
+                applyFilter()
+            }
+            chipGroupCategories.addView(chip)
+        }
+
+        val addChip = Chip(this).apply {
+            text = getString(R.string.chip_add_category)
+            isCheckable = false
+            setOnClickListener { showAddCategoryDialog() }
+        }
+        chipGroupCategories.addView(addChip)
+    }
+
+    private fun createFilterChip(label: String, selected: Boolean, onClick: () -> Unit): Chip =
+        Chip(this).apply {
+            text = label
+            isCheckable = true
+            isChecked = selected
+            setOnClickListener { onClick() }
+        }
+
+    private fun showAddCategoryDialog() {
+        val input = EditText(this).apply {
+            hint = getString(R.string.hint_category_name)
+            setSingleLine(true)
+        }
+        val container = FrameLayout(this).apply {
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.dialog_add_category_title)
+            .setView(container)
+            .setNegativeButton(R.string.btn_cancel, null)
+            .setPositiveButton(R.string.btn_add) { _, _ ->
+                val name = input.text.toString().trim()
+                val insertedId = db.insertCategory(name)
+                if (insertedId != -1L) {
+                    selectedCategoryId = insertedId
+                    loadCategoriesAndNotes()
+                    Toast.makeText(this, getString(R.string.category_added, name), Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, R.string.category_exists, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .show()
+    }
 
     private fun loadNotes() {
         allNotes.clear()
@@ -179,19 +267,20 @@ class MainActivity : AppCompatActivity() {
         applyFilter()
     }
 
-    /** Lọc theo tiêu đề + nội dung; mọi từ khóa đều phải xuất hiện, không phân biệt dấu. */
+    /** Lọc theo danh mục + từ khóa không phân biệt dấu. */
     private fun applyFilter() {
         val keywords = TextNormalizer.normalize(currentQuery).split(Regex("\\s+")).filter { it.isNotEmpty() }
-        val result = if (keywords.isEmpty()) {
-            allNotes.toList()
-        } else {
-            allNotes.filter { note ->
-                val haystack = TextNormalizer.normalize("${note.title} ${note.content}")
-                keywords.all { haystack.contains(it) }
-            }
+        val result = allNotes.filter { note ->
+            val matchCategory = selectedCategoryId == null || note.categoryId == selectedCategoryId
+            if (!matchCategory) return@filter false
+            if (keywords.isEmpty()) return@filter true
+            val haystack = TextNormalizer.normalize("${note.title} ${note.content} ${note.summary}")
+            keywords.all { haystack.contains(it) }
         }
 
-        adapter.submit(result)
+        val catMap = categories.associate { it.id to it.name }
+        adapter.submit(result, catMap)
+
         val searching = keywords.isNotEmpty()
         layoutEmpty.visibility = if (result.isEmpty()) View.VISIBLE else View.GONE
         tvEmpty.text = if (searching) {
@@ -199,10 +288,12 @@ class MainActivity : AppCompatActivity() {
         } else {
             getString(R.string.empty_notes)
         }
-        toolbar.subtitle = if (searching) {
-            getString(R.string.subtitle_search_result, result.size, allNotes.size)
-        } else {
-            getString(R.string.subtitle_count, allNotes.size)
+
+        val dueCount = db.countDueFlashcards(System.currentTimeMillis())
+        toolbar.subtitle = when {
+            searching -> getString(R.string.subtitle_search_result, result.size, allNotes.size)
+            dueCount > 0 -> getString(R.string.subtitle_count_with_due, result.size, dueCount)
+            else -> getString(R.string.subtitle_count, result.size)
         }
     }
 
@@ -211,6 +302,28 @@ class MainActivity : AppCompatActivity() {
             Intent(this, NoteEditActivity::class.java)
                 .putExtra(NoteEditActivity.EXTRA_NOTE_ID, note.id)
         )
+    }
+
+    private fun showNoteActions(note: Note) {
+        val pinLabel = getString(if (note.isPinned) R.string.action_unpin else R.string.action_pin)
+        val items = arrayOf(pinLabel, getString(R.string.action_delete))
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.dialog_note_actions_title)
+            .setItems(items) { _, which ->
+                if (which == 0) {
+                    val newPinned = !note.isPinned
+                    db.setPinned(note.id, newPinned)
+                    loadNotes()
+                    Toast.makeText(
+                        this,
+                        if (newPinned) R.string.note_pinned else R.string.note_unpinned,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    confirmDelete(note)
+                }
+            }
+            .show()
     }
 
     private fun confirmDelete(note: Note) {

@@ -7,12 +7,17 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -28,6 +33,9 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.bumptech.glide.Glide;
+import com.example.sohoaghichu.ai.GeminiHelper;
+import com.example.sohoaghichu.data.Category;
+import com.example.sohoaghichu.data.Flashcard;
 import com.example.sohoaghichu.data.Note;
 import com.example.sohoaghichu.data.NoteDbHelper;
 import com.example.sohoaghichu.ocr.OcrHelper;
@@ -36,19 +44,23 @@ import com.example.sohoaghichu.util.ExportUtils;
 import com.example.sohoaghichu.util.ImageUtils;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
  * Tạo ghi chú mới từ ảnh (tự chạy OCR) hoặc xem/sửa ghi chú đã lưu.
- * Từ đây có thể nhận dạng lại, sao chép, xuất TXT/PDF, chia sẻ và xóa.
- * Lớp Java này dùng các lớp Kotlin Note, NoteDbHelper, DateTimeUtils.
+ * Hỗ trợ AI khôi phục dấu tiếng Việt, tóm tắt + sinh Flashcard, đọc to (TTS),
+ * phân loại danh mục, xuất TXT/PDF, chia sẻ và xóa.
  */
 public class NoteEditActivity extends AppCompatActivity {
 
@@ -59,22 +71,30 @@ public class NoteEditActivity extends AppCompatActivity {
 
     private MaterialToolbar toolbar;
     private LinearProgressIndicator progressOcr;
-    private MaterialCardView cardImage;
+    private MaterialCardView cardImage, cardSummary;
     private ImageView ivImage;
-    private TextView tvOcrStatus, tvStats;
+    private TextView tvOcrStatus, tvStats, tvSummary, tvFlashcardCount;
     private TextInputEditText edtTitle, edtContent;
+    private Spinner spCategory;
+    private MaterialButton btnAiFix, btnAiSummarize, btnSpeak, btnAddFlashcard;
 
     private NoteDbHelper db;
     private OcrHelper ocrHelper;
+    private TextToSpeech tts;
+    private boolean ttsReady;
+    private boolean ttsSpeaking;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
+    private final List<Category> categories = new ArrayList<>();
     /** Ghi chú đang mở; id = -1 nghĩa là ghi chú mới chưa lưu. */
     private Note note;
     private String imagePath;
     private String originalTitle = "";
     private String originalContent = "";
+    private Long originalCategoryId;
     private boolean ocrDone;
     private boolean ocrRunning;
+    private boolean aiRunning;
 
     private final ActivityResultLauncher<String> exportTxtLauncher =
             registerForActivityResult(new ActivityResultContracts.CreateDocument("text/plain"), uri -> {
@@ -100,15 +120,24 @@ public class NoteEditActivity extends AppCompatActivity {
         toolbar = findViewById(R.id.toolbar);
         progressOcr = findViewById(R.id.progressOcr);
         cardImage = findViewById(R.id.cardImage);
+        cardSummary = findViewById(R.id.cardSummary);
         ivImage = findViewById(R.id.ivImage);
         tvOcrStatus = findViewById(R.id.tvOcrStatus);
         tvStats = findViewById(R.id.tvStats);
+        tvSummary = findViewById(R.id.tvSummary);
+        tvFlashcardCount = findViewById(R.id.tvFlashcardCount);
         edtTitle = findViewById(R.id.edtTitle);
         edtContent = findViewById(R.id.edtContent);
+        spCategory = findViewById(R.id.spCategory);
+        btnAiFix = findViewById(R.id.btnAiFix);
+        btnAiSummarize = findViewById(R.id.btnAiSummarize);
+        btnSpeak = findViewById(R.id.btnSpeak);
+        btnAddFlashcard = findViewById(R.id.btnAddFlashcard);
         AppBarLayout appBar = findViewById(R.id.appBar);
 
         db = NoteDbHelper.getInstance(this);
         ocrHelper = new OcrHelper();
+        initTextToSpeech();
 
         long noteId = getIntent().getLongExtra(EXTRA_NOTE_ID, -1);
         if (noteId != -1) {
@@ -121,6 +150,7 @@ public class NoteEditActivity extends AppCompatActivity {
             imagePath = note.getImagePath();
             originalTitle = note.getTitle();
             originalContent = note.getContent();
+            originalCategoryId = note.getCategoryId();
             edtTitle.setText(originalTitle);
             edtContent.setText(originalContent);
             ocrDone = true;
@@ -130,8 +160,15 @@ public class NoteEditActivity extends AppCompatActivity {
             ocrDone = savedInstanceState != null && savedInstanceState.getBoolean(STATE_OCR_DONE);
         }
 
+        setupCategorySpinner();
         setupToolbar();
         showImage();
+        renderSummaryAndFlashcardCount();
+
+        btnAiFix.setOnClickListener(v -> runAiFixVietnamese());
+        btnAiSummarize.setOnClickListener(v -> runAiSummarizeAndFlashcards());
+        btnSpeak.setOnClickListener(v -> toggleSpeak());
+        btnAddFlashcard.setOnClickListener(v -> showAddFlashcardDialog());
 
         edtContent.addTextChangedListener(new TextWatcher() {
             @Override
@@ -174,9 +211,19 @@ public class NoteEditActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onStop() {
+        super.onStop();
+        stopSpeaking();
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
         if (ocrHelper != null) ocrHelper.close();
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+        }
         executor.shutdown();
     }
 
@@ -184,14 +231,49 @@ public class NoteEditActivity extends AppCompatActivity {
         return note.getId() == -1;
     }
 
+    private void setupCategorySpinner() {
+        categories.clear();
+        categories.add(new Category(-1, getString(R.string.category_none), 0));
+        categories.addAll(db.getAllCategories());
+
+        ArrayAdapter<Category> catAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, categories);
+        catAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spCategory.setAdapter(catAdapter);
+
+        Long targetId = note.getCategoryId();
+        int selectedPos = 0;
+        if (targetId != null) {
+            for (int i = 1; i < categories.size(); i++) {
+                if (categories.get(i).getId() == targetId) {
+                    selectedPos = i;
+                    break;
+                }
+            }
+        }
+        spCategory.setSelection(selectedPos);
+    }
+
+    private Long getSelectedCategoryId() {
+        int pos = spCategory.getSelectedItemPosition();
+        if (pos <= 0 || pos >= categories.size()) return null;
+        return categories.get(pos).getId();
+    }
+
     private void setupToolbar() {
         toolbar.setTitle(isNewNote() ? R.string.title_new_note : R.string.title_edit_note);
         toolbar.setNavigationOnClickListener(v -> handleBack());
         toolbar.inflateMenu(R.menu.menu_note_edit);
+        refreshMenuState();
+        toolbar.setOnMenuItemClickListener(this::onMenuItemClick);
+    }
+
+    private void refreshMenuState() {
         Menu menu = toolbar.getMenu();
         menu.findItem(R.id.action_ocr_again).setVisible(imagePath != null);
         menu.findItem(R.id.action_delete).setVisible(!isNewNote());
-        toolbar.setOnMenuItemClickListener(this::onMenuItemClick);
+        MenuItem pinItem = menu.findItem(R.id.action_pin);
+        pinItem.setTitle(note.isPinned() ? R.string.action_unpin : R.string.action_pin);
     }
 
     private boolean onMenuItemClick(MenuItem item) {
@@ -202,6 +284,14 @@ public class NoteEditActivity extends AppCompatActivity {
             copyContent();
         } else if (id == R.id.action_ocr_again) {
             confirmOcrAgain();
+        } else if (id == R.id.action_pin) {
+            note.setPinned(!note.isPinned());
+            if (!isNewNote()) {
+                db.setPinned(note.getId(), note.isPinned());
+            }
+            refreshMenuState();
+            Toast.makeText(this, note.isPinned() ? R.string.note_pinned : R.string.note_unpinned,
+                    Toast.LENGTH_SHORT).show();
         } else if (id == R.id.action_export_txt) {
             exportTxtLauncher.launch(ExportUtils.suggestFileName(buildSnapshot().getTitle(), "txt"));
         } else if (id == R.id.action_export_pdf) {
@@ -241,7 +331,7 @@ public class NoteEditActivity extends AppCompatActivity {
     // ---------------------------------------------------------------- OCR
 
     private void confirmOcrAgain() {
-        if (ocrRunning) return;
+        if (ocrRunning || aiRunning) return;
         if (textOf(edtContent).trim().isEmpty()) {
             startOcr(false);
             return;
@@ -285,9 +375,22 @@ public class NoteEditActivity extends AppCompatActivity {
 
     private void setOcrRunning(boolean running) {
         ocrRunning = running;
-        progressOcr.setVisibility(running ? View.VISIBLE : View.GONE);
-        toolbar.getMenu().findItem(R.id.action_ocr_again).setEnabled(!running);
+        updateBusyUi();
         if (running) showStatus(getString(R.string.ocr_running));
+    }
+
+    private void setAiRunning(boolean running) {
+        aiRunning = running;
+        updateBusyUi();
+        if (running) showStatus(getString(R.string.ai_running));
+    }
+
+    private void updateBusyUi() {
+        boolean busy = ocrRunning || aiRunning;
+        progressOcr.setVisibility(busy ? View.VISIBLE : View.GONE);
+        toolbar.getMenu().findItem(R.id.action_ocr_again).setEnabled(!busy);
+        btnAiFix.setEnabled(!busy);
+        btnAiSummarize.setEnabled(!busy);
     }
 
     private void showStatus(String message) {
@@ -295,27 +398,217 @@ public class NoteEditActivity extends AppCompatActivity {
         tvOcrStatus.setText(message);
     }
 
+    // ---------------------------------------------------------------- AI & TTS & Flashcard
+
+    private void runAiFixVietnamese() {
+        if (aiRunning || ocrRunning) return;
+        String raw = textOf(edtContent).trim();
+        if (raw.isEmpty()) {
+            Toast.makeText(this, R.string.ai_no_content, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        setAiRunning(true);
+        executor.execute(() -> {
+            try {
+                String fixed = GeminiHelper.fixVietnameseAndSpelling(this, raw);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    setAiRunning(false);
+                    edtContent.setText(fixed);
+                    if (textOf(edtTitle).trim().isEmpty()) {
+                        edtTitle.setText(suggestTitle(fixed));
+                    }
+                    showStatus(getString(R.string.ai_fix_done));
+                    Toast.makeText(this, R.string.ai_fix_done, Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    setAiRunning(false);
+                    String msg = getString(R.string.ai_fix_failed, e.getLocalizedMessage());
+                    showStatus(msg);
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
+
+    private void runAiSummarizeAndFlashcards() {
+        if (aiRunning || ocrRunning) return;
+        String content = textOf(edtContent).trim();
+        if (content.isEmpty()) {
+            Toast.makeText(this, R.string.ai_no_content, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String title = resolveTitle(textOf(edtTitle).trim(), content);
+        setAiRunning(true);
+        executor.execute(() -> {
+            GeminiHelper.StudyResult result = GeminiHelper.summarizeAndExtractFlashcards(this, title, content);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                setAiRunning(false);
+                if (!ensureNoteSaved()) return;
+
+                note.setSummary(result.summary);
+                note.setUpdatedAt(System.currentTimeMillis());
+                db.updateNote(note);
+
+                long now = System.currentTimeMillis();
+                for (GeminiHelper.FlashcardDraft draft : result.flashcards) {
+                    db.insertFlashcard(new Flashcard(
+                            -1, note.getId(), draft.question, draft.answer, 0, 0, 2.5, now, now
+                    ));
+                }
+                renderSummaryAndFlashcardCount();
+
+                String msg = result.usedAi
+                        ? getString(R.string.ai_summary_online_done, result.flashcards.size())
+                        : getString(R.string.ai_summary_offline_done, result.fallbackReason, result.flashcards.size());
+                showStatus(msg);
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+            });
+        });
+    }
+
+    private void showAddFlashcardDialog() {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = (20 * getResources().getDisplayMetrics().density) > 0
+                ? (int) (20 * getResources().getDisplayMetrics().density) : 40;
+        container.setPadding(pad, pad / 2, pad, 0);
+
+        TextInputEditText edtQ = new TextInputEditText(this);
+        edtQ.setHint(R.string.hint_question);
+        TextInputEditText edtA = new TextInputEditText(this);
+        edtA.setHint(R.string.hint_answer);
+        container.addView(edtQ);
+        container.addView(edtA);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.dialog_add_flashcard_title)
+                .setView(container)
+                .setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton(R.string.btn_add, (d, w) -> {
+                    String q = textOf(edtQ).trim();
+                    String a = textOf(edtA).trim();
+                    if (q.isEmpty() || a.isEmpty()) {
+                        Toast.makeText(this, R.string.flashcard_invalid, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    if (!ensureNoteSaved()) return;
+                    long now = System.currentTimeMillis();
+                    db.insertFlashcard(new Flashcard(-1, note.getId(), q, a, 0, 0, 2.5, now, now));
+                    renderSummaryAndFlashcardCount();
+                    Toast.makeText(this, R.string.flashcard_added, Toast.LENGTH_SHORT).show();
+                })
+                .show();
+    }
+
+    private void renderSummaryAndFlashcardCount() {
+        String sum = note.getSummary() == null ? "" : note.getSummary().trim();
+        if (sum.isEmpty()) {
+            cardSummary.setVisibility(View.GONE);
+        } else {
+            cardSummary.setVisibility(View.VISIBLE);
+            tvSummary.setText(sum);
+        }
+        int cardCount = isNewNote() ? 0 : db.getFlashcardsByNoteId(note.getId()).size();
+        tvFlashcardCount.setText(getString(R.string.flashcard_count_info, cardCount));
+    }
+
+    private void initTextToSpeech() {
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                int res = tts.setLanguage(new Locale("vi", "VN"));
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    tts.setLanguage(Locale.getDefault());
+                }
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override
+                    public void onStart(String utteranceId) {
+                    }
+
+                    @Override
+                    public void onDone(String utteranceId) {
+                        runOnUiThread(() -> {
+                            ttsSpeaking = false;
+                            btnSpeak.setText(R.string.btn_tts_speak);
+                        });
+                    }
+
+                    @Override
+                    public void onError(String utteranceId) {
+                        runOnUiThread(() -> {
+                            ttsSpeaking = false;
+                            btnSpeak.setText(R.string.btn_tts_speak);
+                        });
+                    }
+                });
+                ttsReady = true;
+            }
+        });
+    }
+
+    private void toggleSpeak() {
+        if (ttsSpeaking) {
+            stopSpeaking();
+            return;
+        }
+        String text = textOf(edtContent).trim();
+        if (text.isEmpty()) {
+            Toast.makeText(this, R.string.ai_no_content, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!ttsReady) {
+            Toast.makeText(this, R.string.tts_not_ready, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ttsSpeaking = true;
+        btnSpeak.setText(R.string.btn_tts_stop);
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "note_tts");
+    }
+
+    private void stopSpeaking() {
+        if (tts != null && ttsSpeaking) {
+            tts.stop();
+        }
+        ttsSpeaking = false;
+        if (btnSpeak != null) btnSpeak.setText(R.string.btn_tts_speak);
+    }
+
     // ---------------------------------------------------------------- Lưu / xóa
 
-    private void saveNote() {
+    private boolean ensureNoteSaved() {
         String title = textOf(edtTitle).trim();
         String content = textOf(edtContent).trim();
         if (title.isEmpty() && content.isEmpty() && imagePath == null) {
             Toast.makeText(this, R.string.note_empty, Toast.LENGTH_SHORT).show();
-            return;
+            return false;
         }
-
         long now = System.currentTimeMillis();
-        note.setTitle(resolveTitle(title, content));
+        String resolvedTitle = resolveTitle(title, content);
+        Long catId = getSelectedCategoryId();
+        note.setTitle(resolvedTitle);
         note.setContent(content);
         note.setImagePath(imagePath);
+        note.setCategoryId(catId);
         note.setUpdatedAt(now);
         if (isNewNote()) {
             note.setCreatedAt(now);
             db.insertNote(note);
+            refreshMenuState();
+            toolbar.setTitle(R.string.title_edit_note);
         } else {
             db.updateNote(note);
         }
+        originalTitle = resolvedTitle;
+        originalContent = content;
+        originalCategoryId = catId;
+        return true;
+    }
+
+    private void saveNote() {
+        if (!ensureNoteSaved()) return;
         Toast.makeText(this, R.string.note_saved, Toast.LENGTH_SHORT).show();
         setResult(RESULT_OK);
         finish();
@@ -336,7 +629,10 @@ public class NoteEditActivity extends AppCompatActivity {
     }
 
     private boolean hasUnsavedChanges() {
+        Long currentCat = getSelectedCategoryId();
+        boolean catChanged = (originalCategoryId == null ? currentCat != null : !originalCategoryId.equals(currentCat));
         return isNewNote()
+                || catChanged
                 || !textOf(edtTitle).trim().equals(originalTitle.trim())
                 || !textOf(edtContent).trim().equals(originalContent.trim());
     }
@@ -384,6 +680,9 @@ public class NoteEditActivity extends AppCompatActivity {
         snapshot.setTitle(resolveTitle(textOf(edtTitle).trim(), content));
         snapshot.setContent(content);
         snapshot.setImagePath(imagePath);
+        snapshot.setCategoryId(getSelectedCategoryId());
+        snapshot.setPinned(note.isPinned());
+        snapshot.setSummary(note.getSummary());
         snapshot.setCreatedAt(note.getCreatedAt() > 0 ? note.getCreatedAt() : now);
         snapshot.setUpdatedAt(note.getUpdatedAt() > 0 ? note.getUpdatedAt() : now);
         return snapshot;
