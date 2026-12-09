@@ -10,6 +10,18 @@
         app:showAsAction="always|collapseActionView" />
 
     <item
+        android:id="@+id/action_review"
+        android:icon="@drawable/ic_school"
+        android:title="@string/action_review_flashcards"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_settings"
+        android:icon="@drawable/ic_settings"
+        android:title="@string/action_settings"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_export_all"
         android:title="@string/action_export_all"
         app:showAsAction="never" />

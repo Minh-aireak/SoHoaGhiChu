@@ -4,19 +4,37 @@
     <!-- Màn hình danh sách -->
     <string name="action_search">Tìm kiếm</string>
     <string name="search_hint">Tìm theo tiêu đề, nội dung…</string>
+    <string name="action_review_flashcards">Ôn tập Flashcard</string>
+    <string name="action_settings">Cài đặt AI</string>
     <string name="action_export_all">Xuất tất cả ra tệp TXT</string>
     <string name="btn_take_photo">Chụp ảnh</string>
     <string name="btn_pick_image">Chọn ảnh</string>
     <string name="empty_notes">Chưa có ghi chú nào.\nHãy chụp hoặc chọn ảnh ghi chú để bắt đầu số hóa.</string>
     <string name="empty_search">Không tìm thấy ghi chú nào khớp với “%1$s”.</string>
     <string name="subtitle_count">%1$d ghi chú</string>
+    <string name="subtitle_count_with_due">%1$d ghi chú · %2$d thẻ cần ôn</string>
     <string name="subtitle_search_result">Tìm thấy %1$d / %2$d ghi chú</string>
     <string name="error_no_camera">Không tìm thấy ứng dụng máy ảnh trên thiết bị</string>
     <string name="error_import_image">Không thể đọc ảnh: %1$s</string>
+    <string name="chip_all_categories">Tất cả</string>
+    <string name="chip_add_category">+ Danh mục</string>
+    <string name="dialog_add_category_title">Thêm danh mục mới</string>
+    <string name="hint_category_name">Ví dụ: Lập trình di động</string>
+    <string name="btn_add">Thêm</string>
+    <string name="category_added">Đã thêm danh mục “%1$s”</string>
+    <string name="category_exists">Danh mục đã tồn tại hoặc tên trống</string>
+    <string name="badge_pinned">Đã ghim</string>
+    <string name="action_pin">Ghim ghi chú</string>
+    <string name="action_unpin">Bỏ ghim ghi chú</string>
+    <string name="note_pinned">Đã ghim ghi chú lên đầu</string>
+    <string name="note_unpinned">Đã bỏ ghim ghi chú</string>
+    <string name="dialog_note_actions_title">Tùy chọn ghi chú</string>
 
     <!-- Màn hình ghi chú -->
     <string name="title_new_note">Ghi chú mới</string>
     <string name="title_edit_note">Chi tiết ghi chú</string>
+    <string name="label_category">Danh mục:</string>
+    <string name="category_none">Chưa phân loại</string>
     <string name="hint_title">Tiêu đề</string>
     <string name="hint_content">Nội dung (văn bản nhận dạng từ ảnh)</string>
     <string name="action_back">Quay lại</string>
@@ -39,6 +57,27 @@
     <string name="nothing_to_copy">Chưa có nội dung để sao chép</string>
     <string name="error_no_viewer">Không có ứng dụng để xem ảnh</string>
 
+    <!-- AI & Đọc to & Flashcard trong màn hình ghi chú -->
+    <string name="btn_ai_fix_accent">AI Sửa dấu</string>
+    <string name="btn_ai_summarize">Tóm tắt &amp; Tạo thẻ</string>
+    <string name="btn_tts_speak">Đọc to</string>
+    <string name="btn_tts_stop">Dừng đọc</string>
+    <string name="btn_add_flashcard">Thêm thẻ thủ công</string>
+    <string name="ai_running">Đang xử lý văn bản…</string>
+    <string name="ai_fix_done">Đã khôi phục dấu tiếng Việt và sửa lỗi chính tả</string>
+    <string name="ai_fix_failed">Không sửa được bằng AI: %1$s</string>
+    <string name="ai_no_content">Hãy nhập hoặc nhận dạng văn bản trước</string>
+    <string name="ai_summary_title">Tóm tắt ý chính</string>
+    <string name="ai_summary_online_done">AI đã tóm tắt và tạo %1$d Flashcard</string>
+    <string name="ai_summary_offline_done">Chế độ Offline (%1$s): đã tạo tóm tắt và %2$d Flashcard</string>
+    <string name="flashcard_count_info">Số thẻ ôn tập của ghi chú: %1$d thẻ</string>
+    <string name="dialog_add_flashcard_title">Thêm Flashcard ôn tập</string>
+    <string name="hint_question">Câu hỏi / Mặt trước</string>
+    <string name="hint_answer">Đáp án / Mặt sau</string>
+    <string name="flashcard_added">Đã thêm Flashcard mới</string>
+    <string name="flashcard_invalid">Vui lòng nhập đủ câu hỏi và đáp án</string>
+    <string name="tts_not_ready">Trình đọc giọng nói chưa sẵn sàng trên thiết bị</string>
+
     <!-- OCR -->
     <string name="ocr_running">Đang nhận dạng chữ trong ảnh…</string>
     <string name="ocr_done">Đã nhận dạng %1$d dòng văn bản. Bạn có thể chỉnh sửa trước khi lưu.</string>
@@ -47,7 +86,7 @@
 
     <!-- Hộp thoại -->
     <string name="dialog_delete_title">Xóa ghi chú</string>
-    <string name="dialog_delete_message">Bạn có chắc muốn xóa “%1$s”? Ảnh gốc cũng sẽ bị xóa.</string>
+    <string name="dialog_delete_message">Bạn có chắc muốn xóa “%1$s”? Ảnh gốc và các thẻ ôn tập liên quan cũng sẽ bị xóa.</string>
     <string name="dialog_ocr_title">Nhận dạng lại</string>
     <string name="dialog_ocr_message">Ô nội dung đã có chữ. Bạn muốn thay thế hay nối thêm kết quả nhận dạng mới?</string>
     <string name="dialog_unsaved_title">Chưa lưu ghi chú</string>
@@ -58,6 +97,35 @@
     <string name="btn_cancel">Hủy</string>
     <string name="btn_replace">Thay thế</string>
     <string name="btn_append">Nối thêm</string>
+
+    <!-- Màn hình Ôn tập Flashcard (SM-2) -->
+    <string name="title_review">Ôn tập Flashcard</string>
+    <string name="review_progress">Thẻ %1$d / %2$d</string>
+    <string name="review_front_label">CÂU HỎI (Chạm thẻ để xem đáp án)</string>
+    <string name="review_back_label">ĐÁP ÁN</string>
+    <string name="review_empty_due">Tuyệt vời! Hiện không có thẻ nào đến hạn ôn tập.</string>
+    <string name="review_empty_all">Chưa có Flashcard nào. Hãy mở một ghi chú và bấm “Tóm tắt &amp; Tạo thẻ”.</string>
+    <string name="btn_review_all">Ôn lại tất cả (%1$d thẻ)</string>
+    <string name="review_completed">Đã hoàn thành lượt ôn tập!</string>
+    <string name="sm2_again">Quên\n(%1$d ngày)</string>
+    <string name="sm2_hard">Khó\n(%1$d ngày)</string>
+    <string name="sm2_good">Nhớ\n(%1$d ngày)</string>
+    <string name="sm2_easy">Dễ\n(%1$d ngày)</string>
+
+    <!-- Màn hình Cài đặt AI -->
+    <string name="title_settings">Cài đặt &amp; Thống kê</string>
+    <string name="settings_ai_section">Cấu hình Gemini AI (Tùy chọn)</string>
+    <string name="settings_ai_desc">Dùng để khôi phục dấu tiếng Việt sau OCR, tóm tắt ý chính và tự động sinh Flashcard. Nếu để trống API Key, app vẫn chạy đầy đủ tính năng ở chế độ Offline.</string>
+    <string name="hint_api_key">Dán Gemini API Key tại đây</string>
+    <string name="hint_model_name">Tên model (mặc định: gemini-2.5-flash)</string>
+    <string name="btn_save_settings">Lưu cài đặt</string>
+    <string name="btn_clear_api_key">Xóa Key</string>
+    <string name="settings_saved">Đã lưu cấu hình AI</string>
+    <string name="settings_key_cleared">Đã xóa API Key (chuyển sang chế độ Offline)</string>
+    <string name="settings_status_online">Trạng thái: Đã cấu hình Gemini AI (Online + Offline Fallback)</string>
+    <string name="settings_status_offline">Trạng thái: Chưa có API Key (đang dùng chế độ Offline 100%)</string>
+    <string name="settings_stats_section">Thống kê dữ liệu cục bộ (SQLite)</string>
+    <string name="settings_stats_format">• Tổng số ghi chú: %1$d\n• Số danh mục: %2$d\n• Tổng số Flashcard: %3$d\n• Thẻ đến hạn ôn hôm nay: %4$d</string>
 
     <!-- Xuất tệp / chia sẻ -->
     <string name="export_success">Đã xuất tệp thành công</string>
