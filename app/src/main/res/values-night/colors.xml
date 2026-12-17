@@ -8,4 +8,20 @@
     <color name="on_secondary">#FF253140</color>
     <color name="secondary_container">#FF3B4858</color>
     <color name="on_secondary_container">#FFD7E3F7</color>
+
+    <color name="header_start">#FF0B3A5E</color>
+    <color name="header_end">#FF0B5249</color>
+    <color name="feature_blue_bg">#FF16324D</color>
+    <color name="feature_blue_fg">#FF9ECAFF</color>
+    <color name="feature_orange_bg">#FF46300F</color>
+    <color name="feature_orange_fg">#FFFFB870</color>
+    <color name="feature_purple_bg">#FF33254F</color>
+    <color name="feature_purple_fg">#FFD3BBFF</color>
+    <color name="feature_green_bg">#FF15392A</color>
+    <color name="feature_green_fg">#FF88D8A6</color>
+    <color name="due_bg">#FF3D2A12</color>
+    <color name="due_fg">#FFFFB870</color>
+    <color name="on_due_fg">#FF4A2800</color>
+    <color name="tip_bg">#FF3A3415</color>
+    <color name="tip_fg">#FFEBCB5A</color>
 </resources>

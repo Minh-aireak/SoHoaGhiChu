@@ -61,7 +61,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="@string/hint_api_key">
+                android:hint="@string/hint_api_key"
+                app:endIconMode="password_toggle">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/edtApiKey"
@@ -75,7 +76,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="@string/hint_model_name">
+                android:hint="@string/hint_model_name"
+                app:helperText="@string/settings_model_helper"
+                app:placeholderText="gemini-flash-lite-latest">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/edtModel"
@@ -106,6 +109,23 @@
                     android:layout_marginStart="8dp"
                     android:text="@string/btn_clear_api_key" />
             </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTestConnection"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/btn_test_connection"
+                app:icon="@drawable/ic_auto_fix" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGetApiKey"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:text="@string/btn_get_api_key" />
 
             <com.google.android.material.card.MaterialCardView
                 style="?attr/materialCardViewFilledStyle"

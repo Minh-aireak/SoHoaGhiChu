@@ -1,10 +1,35 @@
 <resources>
     <string name="app_name">Số hóa ghi chú</string>
 
+    <!-- Trang chủ -->
+    <string name="home_greeting_morning">Chào buổi sáng!</string>
+    <string name="home_greeting_noon">Chào buổi trưa!</string>
+    <string name="home_greeting_afternoon">Chào buổi chiều!</string>
+    <string name="home_greeting_evening">Chào buổi tối!</string>
+    <string name="home_subtitle">Biến ảnh tài liệu thành ghi chú, lịch nhắc và danh sách từ vựng.</string>
+    <string name="home_scan_now">Quét tài liệu mới</string>
+    <string name="home_stat_notes">Ghi chú</string>
+    <string name="home_stat_reminders">Lời nhắc</string>
+    <string name="home_stat_tasks">Việc chưa xong</string>
+    <string name="home_upcoming_title">Sắp tới</string>
+    <string name="home_day_today">Hôm nay</string>
+    <string name="home_day_tomorrow">Ngày mai</string>
+    <string name="home_section_features">Tính năng</string>
+    <string name="home_section_recent">Ghi chú gần đây</string>
+    <string name="home_see_all">Xem tất cả</string>
+    <string name="home_recent_empty">Chưa có ghi chú nào.\nHãy quét tài liệu đầu tiên của bạn!</string>
+    <string name="home_tip_title">Mẹo nhỏ</string>
+    <string name="home_tip_desc">Chụp thẳng, đủ sáng và để dòng tiêu đề ở đầu ảnh: ứng dụng tự tách tiêu đề, nhận diện loại nội dung và đặt lời nhắc cho bạn.</string>
+    <string name="feature_notes_title">Ghi chú của tôi</string>
+    <string name="feature_notes_desc">Xem, tìm kiếm và phân loại ghi chú</string>
+    <string name="feature_scan_title">Quét &amp; nhận dạng</string>
+    <string name="feature_scan_desc">Chụp ảnh, nhận dạng chữ ngoại tuyến</string>
+    <string name="title_my_notes">Ghi chú của tôi</string>
+    <string name="scan_choose_title">Số hóa ghi chú mới từ ảnh</string>
+
     <!-- Màn hình danh sách -->
     <string name="action_search">Tìm kiếm</string>
     <string name="search_hint">Tìm theo tiêu đề, nội dung…</string>
-    <string name="action_review_flashcards">Ôn tập Flashcard</string>
     <string name="action_settings">Cài đặt AI</string>
     <string name="action_export_all">Xuất tất cả ra tệp TXT</string>
     <string name="btn_take_photo">Chụp ảnh</string>
@@ -12,8 +37,8 @@
     <string name="empty_notes">Chưa có ghi chú nào.\nHãy chụp hoặc chọn ảnh ghi chú để bắt đầu số hóa.</string>
     <string name="empty_search">Không tìm thấy ghi chú nào khớp với “%1$s”.</string>
     <string name="subtitle_count">%1$d ghi chú</string>
-    <string name="subtitle_count_with_due">%1$d ghi chú · %2$d thẻ cần ôn</string>
     <string name="subtitle_search_result">Tìm thấy %1$d / %2$d ghi chú</string>
+    <string name="camera_no_photo">Chưa nhận được ảnh. Sau khi bấm chụp, hãy chạm nút ✓ (OK) trong ứng dụng Camera để xác nhận.</string>
     <string name="error_no_camera">Không tìm thấy ứng dụng máy ảnh trên thiết bị</string>
     <string name="error_import_image">Không thể đọc ảnh: %1$s</string>
     <string name="chip_all_categories">Tất cả</string>
@@ -33,10 +58,14 @@
     <!-- Màn hình ghi chú -->
     <string name="title_new_note">Ghi chú mới</string>
     <string name="title_edit_note">Chi tiết ghi chú</string>
-    <string name="label_category">Danh mục:</string>
+    <string name="label_category">Danh mục</string>
     <string name="category_none">Chưa phân loại</string>
     <string name="hint_title">Tiêu đề</string>
-    <string name="hint_content">Nội dung (văn bản nhận dạng từ ảnh)</string>
+    <string name="hint_content">Nội dung nhận dạng từ ảnh</string>
+    <string name="label_content">Nội dung</string>
+    <string name="label_view_image">Xem ảnh gốc</string>
+    <string name="meta_new_note">Ghi chú mới · chưa lưu</string>
+    <string name="meta_updated">Cập nhật %1$s</string>
     <string name="action_back">Quay lại</string>
     <string name="action_save">Lưu</string>
     <string name="action_copy">Sao chép</string>
@@ -57,26 +86,20 @@
     <string name="nothing_to_copy">Chưa có nội dung để sao chép</string>
     <string name="error_no_viewer">Không có ứng dụng để xem ảnh</string>
 
-    <!-- AI & Đọc to & Flashcard trong màn hình ghi chú -->
-    <string name="btn_ai_fix_accent">AI Sửa dấu</string>
-    <string name="btn_ai_summarize">Tóm tắt &amp; Tạo thẻ</string>
+    <!-- AI & Đọc to trong màn hình ghi chú -->
+    <string name="btn_ai_fix_accent">Sửa lỗi AI</string>
     <string name="btn_tts_speak">Đọc to</string>
     <string name="btn_tts_stop">Dừng đọc</string>
-    <string name="btn_add_flashcard">Thêm thẻ thủ công</string>
     <string name="ai_running">Đang xử lý văn bản…</string>
-    <string name="ai_fix_done">Đã khôi phục dấu tiếng Việt và sửa lỗi chính tả</string>
+    <string name="ai_fix_running">AI đang sửa lỗi chính tả tiêu đề và nội dung…</string>
+    <string name="ai_fix_done">AI đã sửa lỗi chính tả, khôi phục dấu và tách tiêu đề</string>
     <string name="ai_fix_failed">Không sửa được bằng AI: %1$s</string>
     <string name="ai_no_content">Hãy nhập hoặc nhận dạng văn bản trước</string>
     <string name="ai_summary_title">Tóm tắt ý chính</string>
-    <string name="ai_summary_online_done">AI đã tóm tắt và tạo %1$d Flashcard</string>
-    <string name="ai_summary_offline_done">Chế độ Offline (%1$s): đã tạo tóm tắt và %2$d Flashcard</string>
-    <string name="flashcard_count_info">Số thẻ ôn tập của ghi chú: %1$d thẻ</string>
-    <string name="dialog_add_flashcard_title">Thêm Flashcard ôn tập</string>
-    <string name="hint_question">Câu hỏi / Mặt trước</string>
-    <string name="hint_answer">Đáp án / Mặt sau</string>
-    <string name="flashcard_added">Đã thêm Flashcard mới</string>
-    <string name="flashcard_invalid">Vui lòng nhập đủ câu hỏi và đáp án</string>
     <string name="tts_not_ready">Trình đọc giọng nói chưa sẵn sàng trên thiết bị</string>
+    <string name="vocab_title">Từ vựng</string>
+    <string name="vocab_count">%1$d từ</string>
+    <string name="content_desc_speak_word">Nghe phát âm</string>
 
     <!-- OCR -->
     <string name="ocr_running">Đang nhận dạng chữ trong ảnh…</string>
@@ -86,7 +109,7 @@
 
     <!-- Hộp thoại -->
     <string name="dialog_delete_title">Xóa ghi chú</string>
-    <string name="dialog_delete_message">Bạn có chắc muốn xóa “%1$s”? Ảnh gốc và các thẻ ôn tập liên quan cũng sẽ bị xóa.</string>
+    <string name="dialog_delete_message">Bạn có chắc muốn xóa “%1$s”? Ảnh gốc và các lời nhắc của ghi chú cũng sẽ bị xóa.</string>
     <string name="dialog_ocr_title">Nhận dạng lại</string>
     <string name="dialog_ocr_message">Ô nội dung đã có chữ. Bạn muốn thay thế hay nối thêm kết quả nhận dạng mới?</string>
     <string name="dialog_unsaved_title">Chưa lưu ghi chú</string>
@@ -98,34 +121,28 @@
     <string name="btn_replace">Thay thế</string>
     <string name="btn_append">Nối thêm</string>
 
-    <!-- Màn hình Ôn tập Flashcard (SM-2) -->
-    <string name="title_review">Ôn tập Flashcard</string>
-    <string name="review_progress">Thẻ %1$d / %2$d</string>
-    <string name="review_front_label">CÂU HỎI (Chạm thẻ để xem đáp án)</string>
-    <string name="review_back_label">ĐÁP ÁN</string>
-    <string name="review_empty_due">Tuyệt vời! Hiện không có thẻ nào đến hạn ôn tập.</string>
-    <string name="review_empty_all">Chưa có Flashcard nào. Hãy mở một ghi chú và bấm “Tóm tắt &amp; Tạo thẻ”.</string>
-    <string name="btn_review_all">Ôn lại tất cả (%1$d thẻ)</string>
-    <string name="review_completed">Đã hoàn thành lượt ôn tập!</string>
-    <string name="sm2_again">Quên\n(%1$d ngày)</string>
-    <string name="sm2_hard">Khó\n(%1$d ngày)</string>
-    <string name="sm2_good">Nhớ\n(%1$d ngày)</string>
-    <string name="sm2_easy">Dễ\n(%1$d ngày)</string>
-
     <!-- Màn hình Cài đặt AI -->
     <string name="title_settings">Cài đặt &amp; Thống kê</string>
     <string name="settings_ai_section">Cấu hình Gemini AI (Tùy chọn)</string>
-    <string name="settings_ai_desc">Dùng để khôi phục dấu tiếng Việt sau OCR, tóm tắt ý chính và tự động sinh Flashcard. Nếu để trống API Key, app vẫn chạy đầy đủ tính năng ở chế độ Offline.</string>
+    <string name="settings_ai_desc">Dùng để sửa lỗi chính tả sau OCR (cả tiêu đề), phân loại nội dung, tóm tắt, tạo danh sách từ vựng và lịch nhắc. Lấy API Key miễn phí tại Google AI Studio, dán vào ô bên dưới, bấm Lưu rồi Kiểm tra kết nối. Nếu để trống API Key, app vẫn chạy ở chế độ Offline.</string>
     <string name="hint_api_key">Dán Gemini API Key tại đây</string>
-    <string name="hint_model_name">Tên model (mặc định: gemini-2.5-flash)</string>
+    <string name="hint_model_name">Tên model (tùy chọn)</string>
     <string name="btn_save_settings">Lưu cài đặt</string>
     <string name="btn_clear_api_key">Xóa Key</string>
     <string name="settings_saved">Đã lưu cấu hình AI</string>
     <string name="settings_key_cleared">Đã xóa API Key (chuyển sang chế độ Offline)</string>
     <string name="settings_status_online">Trạng thái: Đã cấu hình Gemini AI (Online + Offline Fallback)</string>
+    <string name="settings_status_builtin">Trạng thái: Đang dùng API Key cài sẵn trong ứng dụng (Online + Offline Fallback)</string>
+    <string name="settings_model_helper">Để trống sẽ dùng gemini-flash-lite-latest (nhanh, luôn là bản mới nhất)</string>
+    <string name="btn_test_connection">Kiểm tra kết nối</string>
+    <string name="btn_get_api_key">Lấy API Key miễn phí</string>
+    <string name="settings_testing">Đang kiểm tra kết nối Gemini…</string>
+    <string name="settings_test_ok">✓ Kết nối thành công với model %1$s</string>
+    <string name="settings_test_failed">✗ Không kết nối được: %1$s</string>
+    <string name="error_no_browser">Không tìm thấy trình duyệt để mở liên kết</string>
     <string name="settings_status_offline">Trạng thái: Chưa có API Key (đang dùng chế độ Offline 100%)</string>
     <string name="settings_stats_section">Thống kê dữ liệu cục bộ (SQLite)</string>
-    <string name="settings_stats_format">• Tổng số ghi chú: %1$d\n• Số danh mục: %2$d\n• Tổng số Flashcard: %3$d\n• Thẻ đến hạn ôn hôm nay: %4$d</string>
+    <string name="settings_stats_format">• Tổng số ghi chú: %1$d\n• Số danh mục: %2$d\n• Lời nhắc đang chờ: %3$d\n• Việc chưa hoàn thành: %4$d</string>
 
     <!-- Xuất tệp / chia sẻ -->
     <string name="export_success">Đã xuất tệp thành công</string>
@@ -138,4 +155,67 @@
     <string name="pdf_page_number">Trang %1$d</string>
     <string name="no_content">(Không có nội dung)</string>
     <string name="share_chooser_title">Chia sẻ ghi chú qua</string>
+
+    <!-- Phân loại nội dung -->
+    <string name="label_note_type">Loại nội dung</string>
+    <string name="type_vocab">Từ vựng tiếng Anh</string>
+    <string name="type_work">Công việc</string>
+    <string name="type_routine">Lịch sinh hoạt</string>
+    <string name="type_study">Học tập</string>
+    <string name="type_general">Ghi chú chung</string>
+    <string name="type_hint_vocab">Tạo danh sách từ vựng: từ, phiên âm, từ loại, nghĩa tiếng Việt và câu ví dụ; bấm biểu tượng loa để nghe phát âm.</string>
+    <string name="type_hint_work">Tạo ghi nhớ công việc: tóm tắt và danh sách việc / tệp cần nộp kèm hạn chót, tự ghim lên đầu, thông báo trước hạn 1 ngày và 1 giờ.</string>
+    <string name="type_hint_routine">Tạo lịch nhắc hằng ngày: mỗi mốc giờ trong ảnh (ví dụ lịch uống thuốc) sẽ có thông báo đúng giờ mỗi ngày.</string>
+    <string name="type_hint_study">Tóm tắt ý chính và liệt kê các mốc ngày tháng để tra cứu; đến đúng ngày đó hằng năm sẽ có thông báo.</string>
+    <string name="type_hint_general">Chỉ tóm tắt ý chính.</string>
+    <string name="btn_make_vocab">Tạo từ vựng</string>
+    <string name="btn_make_memo">Tạo ghi nhớ</string>
+    <string name="btn_make_routine">Tạo lịch nhắc</string>
+    <string name="btn_make_summary">Tóm tắt</string>
+    <string name="btn_make_study">Tóm tắt bài</string>
+    <string name="ocr_done_detected">Đã nhận dạng %1$d dòng · Loại: %2$s (có thể chọn lại bên dưới)</string>
+    <string name="badge_vocab">Từ vựng</string>
+    <string name="badge_work">Ghi nhớ</string>
+    <string name="badge_routine">Lịch nhắc</string>
+    <string name="badge_study">Học tập</string>
+
+    <!-- Ghi nhớ / lịch nhắc / mốc thời gian -->
+    <string name="memo_title_work">Việc cần làm</string>
+    <string name="memo_title_routine">Lịch nhắc hằng ngày</string>
+    <string name="memo_title_study">Mốc thời gian để tra cứu</string>
+    <string name="memo_progress">Đã xong %1$d/%2$d</string>
+    <string name="memo_count_routine">%1$d mốc giờ</string>
+    <string name="memo_count_study">%1$d mốc</string>
+    <string name="memo_due">Hạn: %1$s</string>
+    <string name="memo_due_remind">Hạn: %1$s · nhắc lúc %2$s</string>
+    <string name="memo_routine_remind">Nhắc lúc %1$s mỗi ngày</string>
+    <string name="memo_study_remind">Nhắc 08:00 ngày %1$s hằng năm</string>
+    <string name="memo_snippet">Còn %1$d/%2$d việc: %3$s</string>
+    <string name="memo_snippet_done">Đã hoàn thành cả %1$d việc</string>
+    <string name="memo_snippet_routine">Nhắc hằng ngày: %1$s</string>
+    <string name="memo_snippet_vocab">%1$d từ vựng: %2$s</string>
+    <string name="result_ai_prefix">AI: %1$s</string>
+    <string name="result_offline_prefix">Offline (%1$s): %2$s</string>
+    <string name="result_vocab">đã tạo danh sách %1$d từ vựng tiếng Anh</string>
+    <string name="result_vocab_none">không tìm thấy từ vựng nào</string>
+    <string name="result_vocab_offline_hint">không tìm thấy từ vựng; khi offline chỉ đọc được dòng dạng “word: nghĩa”, hãy cấu hình Gemini AI để tự dịch</string>
+    <string name="result_work">đã tạo ghi nhớ với %1$d việc cần làm và ghim lên đầu</string>
+    <string name="result_routine">đã tạo lịch nhắc với %1$d mốc giờ mỗi ngày</string>
+    <string name="result_study">đã tóm tắt và tìm thấy %1$d mốc thời gian</string>
+    <string name="result_general">đã tóm tắt ghi chú</string>
+    <string name="reminder_scheduled">Đã đặt %1$d thông báo · lần gần nhất: %2$s</string>
+    <string name="reminder_none">Chưa có mốc thời gian nào để đặt thông báo</string>
+    <string name="reminder_exact_title">Cho phép nhắc đúng giờ</string>
+    <string name="reminder_exact_message">Để thông báo hiện đúng giờ (ví dụ giờ uống thuốc), hãy bật quyền “Báo thức và lời nhắc” cho ứng dụng. Nếu không bật, thông báo vẫn có nhưng có thể trễ vài phút.</string>
+    <string name="btn_open_settings">Mở cài đặt</string>
+    <string name="btn_later">Để sau</string>
+    <string name="notification_permission_denied">Bạn chưa cho phép thông báo nên sẽ không nhận được lời nhắc</string>
+    <string name="action_test_reminder">Xem thử thông báo</string>
+    <string name="test_reminder_sent">Đã gửi thông báo thử, hãy kéo thanh thông báo xuống để xem</string>
+
+    <!-- Kênh thông báo -->
+    <string name="channel_routine">Lịch sinh hoạt hằng ngày</string>
+    <string name="channel_work">Hạn công việc</string>
+    <string name="channel_study">Mốc thời gian học tập</string>
+    <string name="export_items_header">GHI NHỚ (VIỆC CẦN LÀM / LỊCH NHẮC / MỐC THỜI GIAN / TỪ VỰNG)</string>
 </resources>

@@ -7,15 +7,22 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /**
- * Quản lý CSDL SQLite gồm 3 bảng quan hệ:
- * - categories (1) --- (N) notes (1) --- (N) flashcards
+ * Quản lý CSDL SQLite gồm 2 bảng quan hệ: categories (1) --- (N) notes.
+ * Mỗi ghi chú lưu loại nội dung (note_type) và phần ghi nhớ (memo): danh sách việc cần làm,
+ * giờ nhắc, mốc ngày hoặc từ vựng, mỗi dòng một mục.
  */
 class NoteDbHelper private constructor(context: Context) :
     SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
 
     companion object {
         private const val DATABASE_NAME = "so_hoa_ghi_chu.db"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 4
+
+        const val CATEGORY_GENERAL = "Chung"
+        const val CATEGORY_STUDY = "Học tập"
+        const val CATEGORY_WORK = "Công việc"
+        const val CATEGORY_ENGLISH = "Tiếng Anh"
+        const val CATEGORY_ROUTINE = "Sinh hoạt"
 
         private const val TABLE_CATEGORIES = "categories"
         private const val CAT_ID = "id"
@@ -30,19 +37,12 @@ class NoteDbHelper private constructor(context: Context) :
         private const val COL_CATEGORY_ID = "category_id"
         private const val COL_IS_PINNED = "is_pinned"
         private const val COL_SUMMARY = "summary"
+        private const val COL_NOTE_TYPE = "note_type"
+        private const val COL_MEMO = "memo"
         private const val COL_CREATED_AT = "created_at"
         private const val COL_UPDATED_AT = "updated_at"
 
-        private const val TABLE_FLASHCARDS = "flashcards"
-        private const val FC_ID = "id"
-        private const val FC_NOTE_ID = "note_id"
-        private const val FC_QUESTION = "question"
-        private const val FC_ANSWER = "answer"
-        private const val FC_REPETITIONS = "repetitions"
-        private const val FC_INTERVAL_DAYS = "interval_days"
-        private const val FC_EASE_FACTOR = "ease_factor"
-        private const val FC_NEXT_REVIEW_AT = "next_review_at"
-        private const val FC_CREATED_AT = "created_at"
+        private const val TABLE_FLASHCARDS_OLD = "flashcards"
 
         @Volatile
         private var instance: NoteDbHelper? = null
@@ -71,10 +71,11 @@ class NoteDbHelper private constructor(context: Context) :
                 "$COL_CATEGORY_ID INTEGER REFERENCES $TABLE_CATEGORIES($CAT_ID) ON DELETE SET NULL, " +
                 "$COL_IS_PINNED INTEGER NOT NULL DEFAULT 0, " +
                 "$COL_SUMMARY TEXT NOT NULL DEFAULT '', " +
+                "$COL_NOTE_TYPE TEXT NOT NULL DEFAULT 'GENERAL', " +
+                "$COL_MEMO TEXT NOT NULL DEFAULT '', " +
                 "$COL_CREATED_AT INTEGER NOT NULL, " +
                 "$COL_UPDATED_AT INTEGER NOT NULL)"
         )
-        createFlashcardsTable(db)
         seedDefaultCategories(db)
     }
 
@@ -88,7 +89,15 @@ class NoteDbHelper private constructor(context: Context) :
             )
             db.execSQL("ALTER TABLE $TABLE_NOTES ADD COLUMN $COL_IS_PINNED INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE $TABLE_NOTES ADD COLUMN $COL_SUMMARY TEXT NOT NULL DEFAULT ''")
-            createFlashcardsTable(db)
+        }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE $TABLE_NOTES ADD COLUMN $COL_NOTE_TYPE TEXT NOT NULL DEFAULT 'GENERAL'")
+            db.execSQL("ALTER TABLE $TABLE_NOTES ADD COLUMN $COL_MEMO TEXT NOT NULL DEFAULT ''")
+            seedDefaultCategories(db)
+        }
+        if (oldVersion < 4) {
+            // Bỏ chức năng ôn tập flashcard: xóa bảng cũ, ghi chú giữ nguyên
+            db.execSQL("DROP TABLE IF EXISTS $TABLE_FLASHCARDS_OLD")
         }
     }
 
@@ -101,24 +110,10 @@ class NoteDbHelper private constructor(context: Context) :
         )
     }
 
-    private fun createFlashcardsTable(db: SQLiteDatabase) {
-        db.execSQL(
-            "CREATE TABLE IF NOT EXISTS $TABLE_FLASHCARDS (" +
-                "$FC_ID INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                "$FC_NOTE_ID INTEGER NOT NULL REFERENCES $TABLE_NOTES($COL_ID) ON DELETE CASCADE, " +
-                "$FC_QUESTION TEXT NOT NULL, " +
-                "$FC_ANSWER TEXT NOT NULL, " +
-                "$FC_REPETITIONS INTEGER NOT NULL DEFAULT 0, " +
-                "$FC_INTERVAL_DAYS INTEGER NOT NULL DEFAULT 0, " +
-                "$FC_EASE_FACTOR REAL NOT NULL DEFAULT 2.5, " +
-                "$FC_NEXT_REVIEW_AT INTEGER NOT NULL, " +
-                "$FC_CREATED_AT INTEGER NOT NULL)"
-        )
-    }
 
     private fun seedDefaultCategories(db: SQLiteDatabase) {
         val now = System.currentTimeMillis()
-        for (name in listOf("Chung", "Học tập", "Công việc")) {
+        for (name in listOf(CATEGORY_GENERAL, CATEGORY_STUDY, CATEGORY_WORK, CATEGORY_ENGLISH, CATEGORY_ROUTINE)) {
             val cv = ContentValues().apply {
                 put(CAT_NAME, name)
                 put(CAT_CREATED_AT, now)
@@ -173,6 +168,14 @@ class NoteDbHelper private constructor(context: Context) :
         return writableDatabase.update(TABLE_NOTES, cv, "$COL_ID = ?", arrayOf(noteId.toString()))
     }
 
+    /** Chỉ cập nhật phần ghi nhớ (khi người dùng tick hoàn thành một việc). */
+    fun updateMemo(noteId: Long, memo: String): Int {
+        val cv = ContentValues().apply {
+            put(COL_MEMO, memo)
+        }
+        return writableDatabase.update(TABLE_NOTES, cv, "$COL_ID = ?", arrayOf(noteId.toString()))
+    }
+
     fun deleteNote(id: Long): Int =
         writableDatabase.delete(TABLE_NOTES, "$COL_ID = ?", arrayOf(id.toString()))
 
@@ -205,6 +208,8 @@ class NoteDbHelper private constructor(context: Context) :
         if (catId != null && catId > 0) put(COL_CATEGORY_ID, catId) else putNull(COL_CATEGORY_ID)
         put(COL_IS_PINNED, if (note.isPinned) 1 else 0)
         put(COL_SUMMARY, note.summary)
+        put(COL_NOTE_TYPE, note.noteType)
+        put(COL_MEMO, note.memo)
         put(COL_CREATED_AT, note.createdAt)
         put(COL_UPDATED_AT, note.updatedAt)
     }
@@ -220,92 +225,10 @@ class NoteDbHelper private constructor(context: Context) :
             categoryId = catId,
             isPinned = c.getInt(c.getColumnIndexOrThrow(COL_IS_PINNED)) == 1,
             summary = c.getString(c.getColumnIndexOrThrow(COL_SUMMARY)) ?: "",
+            noteType = c.getString(c.getColumnIndexOrThrow(COL_NOTE_TYPE)) ?: "GENERAL",
+            memo = c.getString(c.getColumnIndexOrThrow(COL_MEMO)) ?: "",
             createdAt = c.getLong(c.getColumnIndexOrThrow(COL_CREATED_AT)),
             updatedAt = c.getLong(c.getColumnIndexOrThrow(COL_UPDATED_AT))
         )
     }
-
-    // ---------------------------------------------------------------- Flashcards
-
-    fun insertFlashcard(card: Flashcard): Long {
-        val cv = ContentValues().apply {
-            put(FC_NOTE_ID, card.noteId)
-            put(FC_QUESTION, card.question)
-            put(FC_ANSWER, card.answer)
-            put(FC_REPETITIONS, card.repetitions)
-            put(FC_INTERVAL_DAYS, card.intervalDays)
-            put(FC_EASE_FACTOR, card.easeFactor)
-            put(FC_NEXT_REVIEW_AT, card.nextReviewAt)
-            put(FC_CREATED_AT, card.createdAt)
-        }
-        val id = writableDatabase.insert(TABLE_FLASHCARDS, null, cv)
-        card.id = id
-        return id
-    }
-
-    fun updateFlashcard(card: Flashcard): Int {
-        val cv = ContentValues().apply {
-            put(FC_QUESTION, card.question)
-            put(FC_ANSWER, card.answer)
-            put(FC_REPETITIONS, card.repetitions)
-            put(FC_INTERVAL_DAYS, card.intervalDays)
-            put(FC_EASE_FACTOR, card.easeFactor)
-            put(FC_NEXT_REVIEW_AT, card.nextReviewAt)
-        }
-        return writableDatabase.update(TABLE_FLASHCARDS, cv, "$FC_ID = ?", arrayOf(card.id.toString()))
-    }
-
-    fun deleteFlashcard(cardId: Long): Int =
-        writableDatabase.delete(TABLE_FLASHCARDS, "$FC_ID = ?", arrayOf(cardId.toString()))
-
-    fun getFlashcardsByNoteId(noteId: Long): List<Flashcard> =
-        readableDatabase.query(
-            TABLE_FLASHCARDS, null, "$FC_NOTE_ID = ?", arrayOf(noteId.toString()),
-            null, null, "$FC_ID ASC"
-        ).use { c ->
-            val list = ArrayList<Flashcard>()
-            while (c.moveToNext()) list.add(flashcardFromCursor(c))
-            list
-        }
-
-    fun getDueFlashcards(nowMillis: Long): List<Flashcard> =
-        readableDatabase.query(
-            TABLE_FLASHCARDS, null, "$FC_NEXT_REVIEW_AT <= ?", arrayOf(nowMillis.toString()),
-            null, null, "$FC_NEXT_REVIEW_AT ASC, $FC_ID ASC"
-        ).use { c ->
-            val list = ArrayList<Flashcard>()
-            while (c.moveToNext()) list.add(flashcardFromCursor(c))
-            list
-        }
-
-    fun getAllFlashcards(): List<Flashcard> =
-        readableDatabase.query(TABLE_FLASHCARDS, null, null, null, null, null, "$FC_NEXT_REVIEW_AT ASC, $FC_ID ASC")
-            .use { c ->
-                val list = ArrayList<Flashcard>()
-                while (c.moveToNext()) list.add(flashcardFromCursor(c))
-                list
-            }
-
-    fun countDueFlashcards(nowMillis: Long): Int =
-        readableDatabase.rawQuery(
-            "SELECT COUNT(*) FROM $TABLE_FLASHCARDS WHERE $FC_NEXT_REVIEW_AT <= ?",
-            arrayOf(nowMillis.toString())
-        ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
-
-    fun countAllFlashcards(): Int =
-        readableDatabase.rawQuery("SELECT COUNT(*) FROM $TABLE_FLASHCARDS", null).use { c ->
-            if (c.moveToFirst()) c.getInt(0) else 0
-        }
-
-    private fun flashcardFromCursor(c: Cursor) = Flashcard(
-        id = c.getLong(c.getColumnIndexOrThrow(FC_ID)),
-        noteId = c.getLong(c.getColumnIndexOrThrow(FC_NOTE_ID)),
-        question = c.getString(c.getColumnIndexOrThrow(FC_QUESTION)) ?: "",
-        answer = c.getString(c.getColumnIndexOrThrow(FC_ANSWER)) ?: "",
-        repetitions = c.getInt(c.getColumnIndexOrThrow(FC_REPETITIONS)),
-        intervalDays = c.getInt(c.getColumnIndexOrThrow(FC_INTERVAL_DAYS)),
-        easeFactor = c.getDouble(c.getColumnIndexOrThrow(FC_EASE_FACTOR)),
-        nextReviewAt = c.getLong(c.getColumnIndexOrThrow(FC_NEXT_REVIEW_AT)),
-        createdAt = c.getLong(c.getColumnIndexOrThrow(FC_CREATED_AT))
-    )
 }

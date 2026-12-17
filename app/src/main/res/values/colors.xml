@@ -13,4 +13,25 @@
     <color name="on_secondary_container">#FF101C2B</color>
 
     <color name="ic_launcher_background">#FF0061A4</color>
+
+    <!-- Trang chủ: nền gradient phần đầu và màu nhấn cho từng chức năng -->
+    <color name="header_start">#FF0061A4</color>
+    <color name="header_end">#FF00897B</color>
+    <color name="on_header">#FFFFFFFF</color>
+    <color name="on_header_variant">#DDFFFFFF</color>
+    <color name="header_badge">#33FFFFFF</color>
+    <color name="header_bubble">#1AFFFFFF</color>
+    <color name="feature_blue_bg">#FFDCEBFF</color>
+    <color name="feature_blue_fg">#FF0061A4</color>
+    <color name="feature_orange_bg">#FFFFE6CC</color>
+    <color name="feature_orange_fg">#FFC25E00</color>
+    <color name="feature_purple_bg">#FFEDE3FF</color>
+    <color name="feature_purple_fg">#FF6B3FC0</color>
+    <color name="feature_green_bg">#FFD9F2E3</color>
+    <color name="feature_green_fg">#FF1E7D46</color>
+    <color name="due_bg">#FFFFF1E0</color>
+    <color name="due_fg">#FFB35300</color>
+    <color name="on_due_fg">#FFFFFFFF</color>
+    <color name="tip_bg">#FFFFF8D6</color>
+    <color name="tip_fg">#FF8A6D00</color>
 </resources>

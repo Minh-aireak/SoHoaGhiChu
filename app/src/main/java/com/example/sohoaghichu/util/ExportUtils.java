@@ -16,6 +16,8 @@ import android.text.TextPaint;
 import android.widget.Toast;
 
 import com.example.sohoaghichu.R;
+import com.example.sohoaghichu.ai.ContentClassifier;
+import com.example.sohoaghichu.ai.NoteType;
 import com.example.sohoaghichu.data.Note;
 
 import java.io.File;
@@ -77,12 +79,21 @@ public final class ExportUtils {
     // ---------------------------------------------------------------- TXT
 
     public static String buildNoteText(Context context, Note note) {
+        String items = buildItemsText(context, note);
         return note.getTitle() + '\n'
                 + context.getString(R.string.export_created_at, DateTimeUtils.format(note.getCreatedAt())) + '\n'
                 + context.getString(R.string.export_updated_at, DateTimeUtils.format(note.getUpdatedAt())) + '\n'
                 + SEPARATOR + "\n\n"
                 + (note.getContent().isEmpty() ? context.getString(R.string.no_content) : note.getContent())
-                + '\n';
+                + '\n'
+                + (items.isEmpty() ? "" : "\n" + items + '\n');
+    }
+
+    /** Việc cần làm / lịch nhắc / mốc thời gian / từ vựng của ghi chú, rỗng nếu không có. */
+    private static String buildItemsText(Context context, Note note) {
+        String items = ContentClassifier.memoToPlainText(NoteType.fromKey(note.getNoteType()), note.getMemo());
+        if (items.trim().isEmpty()) return "";
+        return context.getString(R.string.export_items_header) + '\n' + items;
     }
 
     public static String buildAllNotesText(Context context, List<Note> notes) {
@@ -130,6 +141,11 @@ public final class ExportUtils {
 
             String body = note.getContent().isEmpty() ? context.getString(R.string.no_content) : note.getContent();
             pager.drawText(body, newPaint(12, Typeface.DEFAULT, Color.BLACK), contentWidth);
+            String items = buildItemsText(context, note);
+            if (!items.isEmpty()) {
+                pager.space(12);
+                pager.drawText(items, newPaint(12, Typeface.DEFAULT, Color.BLACK), contentWidth);
+            }
             pager.finishPage();
 
             try (OutputStream out = openOutput(context, uri)) {

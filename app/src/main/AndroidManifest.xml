@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Chỉ dùng khi người dùng gọi tính năng AI Gemini; toàn bộ OCR, SQLite, ôn tập chạy offline -->
+    <!-- Chỉ dùng khi người dùng gọi tính năng AI Gemini; OCR, SQLite và nhắc lịch chạy offline -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Thông báo nhắc lịch sinh hoạt, hạn công việc và mốc lịch sử -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Chụp ảnh qua ứng dụng Camera của hệ thống nên không cần xin quyền CAMERA -->
     <uses-feature
@@ -19,9 +24,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.SoHoaGhiChu">
         <activity
-            android:name=".MainActivity"
-            android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+            android:name=".HomeActivity"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -29,19 +33,32 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:parentActivityName=".HomeActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".NoteEditActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".FlashcardReviewActivity"
-            android:exported="false"
-            android:parentActivityName=".MainActivity" />
-        <activity
             android:name=".SettingsActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- Hiện thông báo khi đến giờ nhắc và đặt lại lời nhắc sau khi khởi động lại máy -->
+        <receiver
+            android:name=".reminder.ReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Cấp Uri cho app Camera ghi ảnh và cho app khác xem ảnh ghi chú -->
         <provider

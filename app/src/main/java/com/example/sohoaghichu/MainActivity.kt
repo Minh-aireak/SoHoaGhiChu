@@ -15,6 +15,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import androidx.core.content.FileProvider
@@ -26,6 +27,7 @@ import com.example.sohoaghichu.adapter.NoteAdapter
 import com.example.sohoaghichu.data.Category
 import com.example.sohoaghichu.data.Note
 import com.example.sohoaghichu.data.NoteDbHelper
+import com.example.sohoaghichu.reminder.ReminderScheduler
 import com.example.sohoaghichu.util.DateTimeUtils
 import com.example.sohoaghichu.util.ExportUtils
 import com.example.sohoaghichu.util.ImageUtils
@@ -43,7 +45,7 @@ import java.util.concurrent.Executors
 
 /**
  * Màn hình chính (Kotlin): danh sách ghi chú, lọc theo danh mục, tìm kiếm không dấu,
- * chụp/chọn ảnh mới, truy cập ôn tập Flashcard, cài đặt AI và xuất tất cả ghi chú.
+ * chụp/chọn ảnh mới, cài đặt AI và xuất tất cả ghi chú.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -66,6 +68,7 @@ class MainActivity : AppCompatActivity() {
     /** File tạm mà app Camera sẽ ghi ảnh vào. */
     private var cameraFile: File? = null
     private val executor = Executors.newSingleThreadExecutor()
+    private val importViewModel: ImageImportViewModel by viewModels()
 
     private val takePictureLauncher =
         registerForActivityResult(ActivityResultContracts.TakePicture()) { success -> onPictureTaken(success) }
@@ -103,6 +106,7 @@ class MainActivity : AppCompatActivity() {
         rvNotes.adapter = adapter
 
         setupToolbar()
+        observeImport()
         fabCamera.setOnClickListener { takePhoto() }
         fabPick.setOnClickListener {
             pickImageLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -114,6 +118,22 @@ class MainActivity : AppCompatActivity() {
             appBar.setPadding(0, bars.top, 0, 0)
             insets
         }
+
+        if (savedInstanceState == null && intent.getStringExtra(EXTRA_QUICK_ACTION) == ACTION_SCAN) {
+            showScanChooser()
+        }
+    }
+
+    private fun showScanChooser() {
+        val options = arrayOf(getString(R.string.btn_take_photo), getString(R.string.btn_pick_image))
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.scan_choose_title)
+            .setItems(options) { _, which ->
+                if (which == 0) takePhoto()
+                else pickImageLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }
+            .setNegativeButton(R.string.btn_cancel, null)
+            .show()
     }
 
     override fun onResume() {
@@ -132,13 +152,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupToolbar() {
+        toolbar.setNavigationOnClickListener { finish() }
         toolbar.inflateMenu(R.menu.menu_main)
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                R.id.action_review -> {
-                    startActivity(Intent(this, FlashcardReviewActivity::class.java))
-                    true
-                }
                 R.id.action_settings -> {
                     startActivity(Intent(this, SettingsActivity::class.java))
                     true
@@ -289,11 +306,10 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.empty_notes)
         }
 
-        val dueCount = db.countDueFlashcards(System.currentTimeMillis())
-        toolbar.subtitle = when {
-            searching -> getString(R.string.subtitle_search_result, result.size, allNotes.size)
-            dueCount > 0 -> getString(R.string.subtitle_count_with_due, result.size, dueCount)
-            else -> getString(R.string.subtitle_count, result.size)
+        toolbar.subtitle = if (searching) {
+            getString(R.string.subtitle_search_result, result.size, allNotes.size)
+        } else {
+            getString(R.string.subtitle_count, result.size)
         }
     }
 
@@ -332,6 +348,7 @@ class MainActivity : AppCompatActivity() {
             .setMessage(getString(R.string.dialog_delete_message, note.title))
             .setNegativeButton(R.string.btn_cancel, null)
             .setPositiveButton(R.string.btn_delete) { _, _ ->
+                ReminderScheduler.cancelNote(this, note.id)
                 db.deleteNote(note.id)
                 ImageUtils.deleteImage(note.imagePath)
                 loadNotes()
@@ -356,34 +373,47 @@ class MainActivity : AppCompatActivity() {
             file.delete()
             cameraFile = null
             Toast.makeText(this, R.string.error_no_camera, Toast.LENGTH_SHORT).show()
+        } catch (e: SecurityException) {
+            file.delete()
+            cameraFile = null
+            Toast.makeText(this, R.string.error_no_camera, Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun onPictureTaken(success: Boolean) {
-        val file = cameraFile ?: return
+        val file = cameraFile
         cameraFile = null
-        if (success) importImage(Uri.fromFile(file), file) else file.delete()
+        if (file == null) {
+            Toast.makeText(this, R.string.camera_no_photo, Toast.LENGTH_SHORT).show()
+            return
+        }
+        // Một số app Camera trả mã hủy dù đã ghi ảnh, nên kiểm tra trực tiếp tệp
+        if (success || file.length() > 0) {
+            importImage(Uri.fromFile(file), file)
+        } else {
+            file.delete()
+            Toast.makeText(this, R.string.camera_no_photo, Toast.LENGTH_LONG).show()
+        }
     }
 
-    /** Chuẩn hóa ảnh ở background rồi mở màn hình nhận dạng. */
-    private fun importImage(source: Uri, tempFile: File?) {
-        setBusy(true)
-        executor.execute {
-            val result = runCatching { ImageUtils.importImage(this, source) }
-            tempFile?.delete()
-            runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
-                setBusy(false)
-                result
-                    .onSuccess { image ->
-                        startActivity(
-                            Intent(this, NoteEditActivity::class.java)
-                                .putExtra(NoteEditActivity.EXTRA_IMAGE_PATH, image.absolutePath)
-                        )
-                    }
-                    .onFailure { e ->
-                        Toast.makeText(this, getString(R.string.error_import_image, e.message), Toast.LENGTH_LONG).show()
-                    }
+    /** Chuẩn hóa ảnh ở background (trong ViewModel) rồi mở màn hình nhận dạng. */
+    private fun importImage(source: Uri, tempFile: File?) = importViewModel.import(source, tempFile)
+
+    private fun observeImport() {
+        importViewModel.busy.observe(this) { setBusy(it) }
+        importViewModel.imported.observe(this) { image ->
+            if (image != null) {
+                importViewModel.consumeImported()
+                startActivity(
+                    Intent(this, NoteEditActivity::class.java)
+                        .putExtra(NoteEditActivity.EXTRA_IMAGE_PATH, image.absolutePath)
+                )
+            }
+        }
+        importViewModel.error.observe(this) { message ->
+            if (message != null) {
+                importViewModel.consumeError()
+                Toast.makeText(this, getString(R.string.error_import_image, message), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -412,7 +442,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private companion object {
-        const val STATE_CAMERA_FILE = "state_camera_file"
+    companion object {
+        const val EXTRA_QUICK_ACTION = "extra_quick_action"
+        const val ACTION_SCAN = "scan"
+        private const val STATE_CAMERA_FILE = "state_camera_file"
     }
 }

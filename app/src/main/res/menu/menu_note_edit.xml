@@ -27,6 +27,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_test_reminder"
+        android:title="@string/action_test_reminder"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_export_txt"
         android:title="@string/action_export_txt"
         app:showAsAction="never" />
