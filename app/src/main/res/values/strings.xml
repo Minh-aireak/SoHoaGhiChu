@@ -14,6 +14,16 @@
     <string name="home_upcoming_title">Sắp tới</string>
     <string name="home_day_today">Hôm nay</string>
     <string name="home_day_tomorrow">Ngày mai</string>
+    <string name="home_sheet_reminders_title">Lời nhắc sắp tới (%1$d)</string>
+    <string name="home_sheet_reminders_desc">Bấm vào một lời nhắc để mở ghi chú.</string>
+    <string name="home_sheet_tasks_title">Việc chưa xong (%1$d)</string>
+    <string name="home_sheet_tasks_desc">Bấm vào một việc để mở ghi chú và đánh dấu đã xong.</string>
+    <string name="home_no_reminders">Chưa có lời nhắc nào sắp tới.</string>
+    <string name="home_no_tasks">Không còn việc nào chưa xong.</string>
+    <string name="home_task_due">Hạn</string>
+    <string name="home_task_no_due">Không hạn</string>
+    <string name="home_task_due_unknown">Chưa rõ</string>
+    <string name="home_task_note">%1$s · Hạn: %2$s</string>
     <string name="home_section_features">Tính năng</string>
     <string name="home_section_recent">Ghi chú gần đây</string>
     <string name="home_see_all">Xem tất cả</string>
