@@ -17,3 +17,9 @@ local.properties
 /.idea
 .kotlin
 .vscode
+
+# Tài liệu báo cáo, biểu mẫu: không đưa lên Git (repo chỉ chứa mã nguồn)
+*.doc
+*.docx
+*.pdf
+*.rar

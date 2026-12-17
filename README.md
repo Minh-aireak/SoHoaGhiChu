@@ -1,11 +1,8 @@
 # Số hóa ghi chú (SoHoaGhiChu)
 
-**Đề tài:** Xây dựng ứng dụng Android “Số hóa ghi chú” nhận dạng văn bản từ ảnh, phân loại nội dung bằng AI và nhắc lịch tự động.
-
 Ứng dụng Android viết bằng **Kotlin + Java**: chụp hoặc chọn ảnh tài liệu, **nhận dạng văn bản ngoại tuyến (OCR)** bằng Google ML Kit, **tự tách tiêu đề khỏi nội dung** theo bố cục dòng chữ, **AI (Gemini) sửa lỗi chính tả cho cả tiêu đề và nội dung**, **tự nhận diện 5 loại nội dung (từ vựng tiếng Anh, công việc, lịch sinh hoạt, học tập, ghi chú chung) và nhắc lịch bằng thông báo**, đọc to (TTS), tìm kiếm tiếng Việt không dấu và xuất tệp **TXT / PDF A4**. Khi không có mạng hoặc chưa có API Key, app tự chuyển sang chế độ **Offline Fallback**.
 
-> - Chi tiết hướng dẫn chạy, kiểm thử và câu hỏi bảo vệ: xem [HUONG_DAN_CHAY_DU_AN.md](HUONG_DAN_CHAY_DU_AN.md)
-> - Báo cáo Bài tập lớn (Nhóm 5 – Phát triển ứng dụng trên thiết bị di động): [BaoCaoBTL_Nhom5_SoHoaGhiChu.docx](BaoCaoBTL_Nhom5_SoHoaGhiChu.docx) (mẫu BM03).
+> - Cách chạy: xem mục [Chạy dự án](#chạy-dự-án).
 > - **Gemini API Key không có sẵn trong repo**, xem mục [Cấu hình Gemini API Key](#cấu-hình-gemini-api-key-mỗi-người-tự-lấy) để tự lấy.
 
 ---
@@ -79,6 +76,58 @@
 
 ---
 
+## Chạy dự án
+
+**Yêu cầu**
+
+| Thành phần | Yêu cầu |
+|---|---|
+| Android Studio | Bản mới, hỗ trợ AGP `9.3.3` (AGP 9 đã tích hợp Kotlin, không cần cài plugin Kotlin riêng) |
+| Android SDK | Platform 37 (Android Studio tự nhắc cài khi thiếu) |
+| Thiết bị | Điện thoại hoặc máy ảo Android 7.0 (API 24) trở lên |
+| Internet | Lần đầu để Gradle tải thư viện; sau đó chỉ cần khi dùng Gemini AI |
+
+**Các bước**
+
+1. Tải mã nguồn: `git clone https://github.com/Minh-aireak/SoHoaGhiChu.git`
+2. Mở Android Studio → **File → Open** → chọn thư mục `SoHoaGhiChu`, chờ **Gradle Sync** chạy xong (lần đầu khoảng 3–10 phút). Nếu được nhắc cài **SDK Platform 37**, bấm **Install**.
+3. Chạy trên **điện thoại thật** (khuyên dùng, camera thật cho OCR tốt hơn): vào *Cài đặt → Thông tin điện thoại*, bấm 7 lần vào **Số hiệu bản tạo** để bật *Tùy chọn nhà phát triển* → bật **Gỡ lỗi USB** → cắm cáp, chọn **Cho phép** trên điện thoại → chọn máy ở thanh trên cùng Android Studio → **Run ▶** (Shift+F10).
+4. Hoặc chạy trên **máy ảo**: **Device Manager → + → Create Virtual Device** (ví dụ Pixel 8, system image API 35 trở lên). Muốn chụp bằng webcam: **Advanced Settings → Camera → Back = Webcam0**. Kéo thả ảnh từ máy tính vào cửa sổ máy ảo để có ảnh khi bấm **Chọn ảnh**.
+5. (Tùy chọn) Nhập Gemini API Key theo mục [Cấu hình Gemini API Key](#cấu-hình-gemini-api-key-mỗi-người-tự-lấy) để bật AI sửa chính tả và phân loại bằng AI.
+
+**Build APK và chạy Unit Test**
+
+```powershell
+# Chạy toàn bộ Unit Test (21/21 test)
+.\gradlew.bat :app:testDebugUnitTest
+
+# Biên dịch file APK debug (app\build\outputs\apk\debug\app-debug.apk)
+.\gradlew.bat :app:assembleDebug
+```
+
+Kết quả kiểm chứng hiện tại:
+- `TextNormalizerTest`: 4/4 passed
+- `TitleSplitterTest`: 4/4 passed
+- `GeminiOfflineFallbackTest`: 2/2 passed
+- `ContentClassifierTest`: 11/11 passed
+- `assembleDebug`: Build thành công. Báo cáo test dạng HTML nằm ở `app\build\reports\tests\testDebugUnitTest\index.html`.
+
+**Lỗi thường gặp**
+
+| Hiện tượng | Cách sửa |
+|---|---|
+| Gradle Sync lỗi phiên bản AGP | Cập nhật Android Studio lên bản mới nhất |
+| `Failed to find target android-37` | **Tools → SDK Manager**, tích *Android API 37* rồi bấm **Apply** |
+| `SDK location not found` | **File → Project Structure → SDK Location**, chọn thư mục SDK (thường là `C:\Users\<tên>\AppData\Local\Android\Sdk`) |
+| Lỗi plugin `org.jetbrains.kotlin.android` | AGP 9 đã tích hợp Kotlin, xóa dòng plugin đó khỏi `build.gradle.kts` |
+| `jlink executable ... does not exist` khi mở bằng VS Code / Antigravity | Extension Java chạy Gradle bằng JRE thu gọn. Thêm setting `"java.import.gradle.java.home"` trỏ tới một JDK đầy đủ rồi reload, hoặc build bằng Android Studio |
+| Bấm **Chụp ảnh** báo không tìm thấy ứng dụng máy ảnh | Máy ảo chưa có camera: đặt Camera Back = Webcam0 hoặc dùng điện thoại thật |
+| OCR ra rỗng hoặc sai nhiều | Chụp gần hơn, đủ sáng, thẳng góc |
+| Chữ tiếng Việt mất dấu | Giới hạn của ML Kit: nhập API Key rồi bấm **Sửa lỗi AI**, hoặc sửa tay trong ô Nội dung |
+| Không thấy thông báo nhắc lịch | *Cài đặt → Ứng dụng → Số hóa ghi chú*: bật **Thông báo**, **Báo thức và lời nhắc**, mục Pin chọn **Không hạn chế**. Dùng **Xem thử thông báo** để kiểm tra |
+
+---
+
 ## Cấu hình Gemini API Key (mỗi người tự lấy)
 
 Repo **không kèm API Key**: khóa trong code và `local.properties` để trống (`GEMINI_API_KEY` mặc định là chuỗi rỗng). Không có khóa app vẫn chạy đầy đủ OCR, tách tiêu đề, phân loại, nhắc lịch ở chế độ **Offline Fallback**; chỉ phần **AI sửa lỗi chính tả** và **phân loại / tóm tắt bằng AI** cần khóa.
@@ -104,26 +153,9 @@ Repo **không kèm API Key**: khóa trong code và `local.properties` để tr�
 
 ---
 
-## Build & Kiểm thử nhanh
-
-```powershell
-# Chạy toàn bộ Unit Test (21/21 test)
-.\gradlew.bat :app:testDebugUnitTest
-
-# Biên dịch file APK debug (app\build\outputs\apk\debug\app-debug.apk)
-.\gradlew.bat :app:assembleDebug
-```
-
-Kết quả kiểm chứng hiện tại:
-- `TextNormalizerTest`: 4/4 passed
-- `TitleSplitterTest`: 4/4 passed
-- `GeminiOfflineFallbackTest`: 2/2 passed
-- `ContentClassifierTest`: 11/11 passed
-- `assembleDebug`: Build thành công (`app\build\outputs\apk\debug\app-debug.apk`).
-
 ## Ảnh mẫu để demo
 
-Thư mục `demo_images/` (bản sao trong `NopBai_Nhom5\AnhMau\`):
+Thư mục `demo_images/`:
 
 | Ảnh | Loại được nhận diện | Kết quả mong đợi |
 |---|---|---|
