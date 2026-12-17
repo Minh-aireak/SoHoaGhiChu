@@ -165,14 +165,3 @@ Thư mục `demo_images/`:
 | `04_tu_vung_tieng_anh.png` | Từ vựng tiếng Anh | Danh sách từ vựng có phiên âm, từ loại, nghĩa, câu ví dụ và nút phát âm |
 
 Chép ảnh vào điện thoại (ví dụ `adb push demo_images /sdcard/Pictures/SoHoaGhiChu_Mau`), mở app → **Quét tài liệu mới** → **Chọn ảnh** → album *SoHoaGhiChu_Mau*. Trong màn hình chi tiết ghi chú, menu ⋮ → **Xem thử thông báo** để thấy thông báo ngay mà không phải chờ đến giờ.
-
----
-
-## Nhóm thực hiện (Nhóm 5)
-
-| Thành viên | Mô-đun phụ trách |
-|---|---|
-| Nguyễn Tuấn Minh (`2023605229`) | Kiến trúc tổng thể, trang chủ `HomeActivity.kt` (thống kê `NoteStats.kt`, mục “Sắp tới”), `MainActivity.kt`, `NoteAdapter.kt`, `TextNormalizer.kt`, lọc danh mục & ghim ghi chú |
-| Trịnh Vương Hưng | `NoteEditActivity.java` (giao diện chi tiết ghi chú), `ImageUtils.java`, `OcrHelper.java`, `TitleSplitter.kt`, OCR ML Kit & Text-to-Speech, danh sách từ vựng có phát âm, ảnh mẫu demo |
-| Hoàng Văn Huy | `GeminiHelper.java` (`fixSpelling`, `analyzeNote`), `AiPrefs.kt`, `SettingsActivity.java`, AI Hybrid & Offline Fallback, `ContentClassifier.kt` (phân loại 5 loại nội dung) |
-| Hoàng Phi Hồng | `NoteDbHelper.kt` (SQLite v4, 2 bảng), `ExportUtils.java`, `ReminderPlanner.kt`, `ReminderScheduler.kt`, `ReminderReceiver.kt` (nhắc lịch), Unit Test |
